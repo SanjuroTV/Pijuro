@@ -136,12 +136,13 @@ def test_each_format_can_be_mounted_and_chosen(keeper, make, kind):
     make(kind)
     drive = waiting(keeper)
     assert (drive["name"].lower(), drive["problem"], drive["at"].lower()) == ("movies", None, "/media/movies")
+    assert drive["format"] == kind
     keeper.mount(drive["id"], True)
     said = places(keeper)
     mounted, = said["mounted"]
     assert said["not_mounted"] == []
     assert mounted["id"] == drive["id"] and mounted["ours"] and mounted["read_only"] and mounted["comes_back"]
-    assert mounted["size"] > mounted["free"] > 0
+    assert mounted["size"] > mounted["free"] > 0 and mounted["format"] == kind and said["computer"] == "Raspberry Pi"
     inner = keeper.folders(drive["id"], "")["folders"]
     assert [f["name"] for f in inner if not f["closed"]] == ["Films", "Series"]
     assert [f["name"] for f in inner if f["closed"]] == (["Closed"] if kind in OWNERS else [])

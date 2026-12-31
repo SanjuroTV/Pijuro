@@ -20,12 +20,13 @@ A `place` is an ID from the last list. It's looked up each time, so one that's g
 
 | | What's in it |
 |---|---|
-| `mounted` | `id`, `at`, `name` (the drive's own, often empty), `kind` (`drive`, `elsewhere` for a network folder, or `other`), `usb`, `from` (a network folder's address), `size`, `free`, `read_only`, `ours` (the helper mounted it, so read-only can be changed), `comes_back` (after a restart), `unclean`, `only_read` |
-| `not_mounted` | `id`, `name`, `size`, `usb`, `at` (where it would be), `theirs` (someone's own line in `/etc/fstab` says how it's mounted), `unclean`, `only_read`, and `problem`: `unreadable`, `damaged`, `twin` (two drives with the same ID) or null |
+| `mounted` | `id`, `at`, `name` (the drive's own, often empty), `format` (`ext4`, `ntfs`, …), `kind` (`drive`, `elsewhere` for a network folder, or `other`), `usb`, `from` (a network folder's address), `size`, `free`, `read_only`, `ours` (the helper mounted it, so read-only can be changed), `comes_back` (after a restart), `unclean`, `only_read` |
+| `not_mounted` | `id`, `name`, `format`, `size`, `usb`, `at` (where it would be), `theirs` (someone's own line in `/etc/fstab` says how it's mounted), `unclean`, `only_read`, and `problem`: `unreadable`, `damaged`, `twin` (two drives with the same ID) or null |
 | `card` | `id`, `kind` (`card`, or `disk` when the system isn't on a memory card), `size`, `free` |
 | `chosen` | null, or `kind` (with `card` too), `name`, `usb`, `size`, `from`, `place`, `folder`, `at`, and `available`: whether Sanjuro has it now. `place` is null while the drive is away |
 | `power` | `ok`, `low`, or null when the computer can't say |
 | `zone` | The system's time zone |
+| `computer` | What to call the computer in a sentence: `Raspberry Pi` |
 
 `unclean`: the drive wasn't unmounted, and while it's read-only its newest files may be missing. `only_read`: Linux won't write to it, so it's mounted read-only whatever was asked.
 

@@ -20,6 +20,8 @@ LOOK = Path(__file__).with_name("look.py")
 # The only folders on the card that are shown, and the first of all.
 CARD = ("srv", "home")
 FIRST = "srv/videos"
+# What Sanjuro's pages call the computer. It doesn't know what it runs on.
+COMPUTER = "Raspberry Pi"
 
 
 class Keeper:
@@ -48,7 +50,7 @@ class Keeper:
         waiting = [self._waiting(d, lines) for d in connected
                    if d.path not in {os.path.realpath(m.source) for m in all_}]
         return {"mounted": mounted, "not_mounted": waiting, "card": self._card(all_), "chosen": self.chosen(all_, connected),
-                "power": self._power(), "zone": self._zone()}
+                "power": self._power(), "zone": self._zone(), "computer": COMPUTER}
 
     @staticmethod
     def _id(mount, drive):
@@ -58,7 +60,7 @@ class Keeper:
         line = next((entry for entry in lines if entry.at == mount.at), None)
         ours = bool(line and line.ours)
         said = {"id": place, "at": mount.at, "kind": "drive" if drive else "elsewhere" if mount.elsewhere else "other",
-                "name": drive.label if drive else "", "usb": bool(drive and drive.usb),
+                "name": drive.label if drive else "", "format": drive.kind if drive else mount.kind, "usb": bool(drive and drive.usb),
                 "from": mount.source if mount.elsewhere else None, "size": None, "free": None,
                 "read_only": mount.read_only, "ours": ours, "comes_back": bool(line and line.by_itself),
                 "unclean": False, "only_read": False}
@@ -76,7 +78,7 @@ class Keeper:
         return said
 
     def _waiting(self, drive, lines):
-        said = {"id": None, "name": drive.label, "size": drive.size, "usb": drive.usb, "problem": None, "at": None,
+        said = {"id": None, "name": drive.label, "format": drive.kind, "size": drive.size, "usb": drive.usb, "problem": None, "at": None,
                 "theirs": False, "unclean": False, "only_read": False}
         if not drive.readable:
             return {**said, "problem": "unreadable"}
