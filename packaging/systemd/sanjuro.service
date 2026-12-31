@@ -1,0 +1,35 @@
+[Unit]
+Description=Sanjuro, a video library
+Documentation=https://github.com/SanjuroTV/Pijuro
+Wants=network-online.target pijuro-helper.service
+After=network-online.target pijuro-helper.service
+# It never gives up: whatever is wrong may be over later.
+StartLimitIntervalSec=0
+
+[Service]
+User=sanjuro
+Group=sanjuro
+# What this package sets, then what the Pi's owner does.
+EnvironmentFile=/usr/lib/pijuro/sanjuro.env
+EnvironmentFile=-/etc/default/sanjuro
+ExecStart=/usr/lib/pijuro/bin/start-sanjuro
+WorkingDirectory=/var/lib/sanjuro
+StateDirectory=sanjuro
+StateDirectoryMode=0700
+# When its web server ends, so does the launcher, to be started again.
+Restart=always
+RestartSec=2
+# The launcher stops what it started, in order.
+KillMode=mixed
+# Port 80, and no other right.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+# It can write to its data and nowhere else, and sees the chosen folder of videos (/var/lib/pijuro/videos) but not where that is.
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/media -/mnt -/srv
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Makes the Debian package `pijuro`: the helper, and what runs Sanjuro as a service. The same source and version give the same file.
+#
+#   packaging/build VERSION FOLDER     VERSION is like 1.0
+#
+# The launcher is a package of its own, `sanjuro-launcher`, from its own repository.
+set -euo pipefail
+
+version=${1:?Which version?}
+out=${2:?Into which folder?}
+[[ $version =~ ^[0-9]+\.[0-9]+$ ]] || { echo "The version is $version: it has to be like 1.0" >&2; exit 2; }
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+from=$here/packaging/pijuro
+out=$(cd "$out" && pwd -P)
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1767225600}
+
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+umask 022
+chmod 755 "$root"
+put() { install -D -m "$1" "$2" "$root/$3"; }
+for file in "$here"/pijuro_helper/*.py; do put 644 "$file" "usr/lib/pijuro/pijuro_helper/${file##*/}"; done
+put 755 "$here/bin/pijuro-helper" usr/lib/pijuro/bin/pijuro-helper
+put 755 "$here/bin/start-sanjuro" usr/lib/pijuro/bin/start-sanjuro
+put 644 "$from/sanjuro.env" usr/lib/pijuro/sanjuro.env
+put 755 "$from/sanjuro" usr/bin/sanjuro
+put 644 "$from/sysusers.conf" usr/lib/sysusers.d/pijuro.conf
+put 644 "$from/tmpfiles.conf" usr/lib/tmpfiles.d/pijuro.conf
+for unit in "$here"/packaging/systemd/*.service; do put 644 "$unit" "usr/lib/systemd/system/${unit##*/}"; done
+put 644 "$from/default" etc/default/sanjuro
+put 644 "$here/LICENSE" usr/share/doc/pijuro/copyright
+for script in postinst prerm postrm; do put 755 "$from/$script" "DEBIAN/$script"; done
+# What its owner changes there stays when a newer package comes.
+echo /etc/default/sanjuro > "$root/DEBIAN/conffiles"
+
+# In KiB, from the files themselves, as disks differ in what a file takes.
+size=$(find "$root/usr" "$root/etc" -type f -printf '%s\n' | awk '{ n += int(($1 + 1023) / 1024) } END { print n }')
+
+# `init-system-helpers` turns the services on, `dbus` is how the time zone is set, and `avahi-daemon` gives the Pi its name on the network.
+cat > "$root/DEBIAN/control" <<EOF
+Package: pijuro
+Version: $version
+Architecture: all
+Maintainer: SanjuroTV <SanjuroTV@users.noreply.github.com>
+Depends: sanjuro-launcher (>= 1.2), python3 (>= 3.13), systemd, dbus, init-system-helpers, util-linux, mount, e2fsprogs, avahi-daemon
+Section: video
+Priority: optional
+Homepage: https://github.com/SanjuroTV/Pijuro
+Installed-Size: $size
+Description: runs Sanjuro, a video library, on a Raspberry Pi
+ Starts Sanjuro with the computer, on port 80, as a user without rights, and
+ brings the helper that mounts drives when an admin chooses one on its pages.
+EOF
+
+find "$root" -exec touch --no-dereference --date="@$SOURCE_DATE_EPOCH" {} +
+dpkg-deb --root-owner-group -Zxz --build "$root" "$out/pijuro_${version}_all.deb"

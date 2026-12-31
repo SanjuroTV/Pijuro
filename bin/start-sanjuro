@@ -1,0 +1,18 @@
+#!/bin/sh
+# Starts the launcher, which starts Sanjuro. With arguments, runs a command of Sanjuro's instead (`packaging/pijuro/sanjuro`).
+#
+# On a memory card, and only there, the database is told to wait for the storage less often. Whether the data is on one is looked at each time,
+# as a card can be copied to an SSD. A setting in /etc/default/sanjuro counts for more.
+set -eu
+
+on_a_card() {
+  disk=/sys/dev/block/$(stat -c '%Hd:%Ld' "$SANJURO_DATA_DIR") || return 1
+  if [ -e "$disk/partition" ]; then disk=$disk/..; fi
+  # Storage that's soldered on says MMC, and is faster.
+  [ "$(cat "$disk/device/type" 2>/dev/null)" = SD ]
+}
+
+if [ -z "${SANJURO_SLOW_STORAGE+set}" ] && on_a_card; then
+  export SANJURO_SLOW_STORAGE=1
+fi
+exec /usr/bin/python3 -I /usr/lib/sanjuro-launcher "$@"

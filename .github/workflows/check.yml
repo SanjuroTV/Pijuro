@@ -50,10 +50,21 @@ jobs:
       - name: Run the tests
         run: bin/dev test-disks -rs
 
+  # The packages, on a Debian that starts them.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Run the tests
+        run: bin/dev test-package -rs
+
   # The one check a pull request needs before it's merged: every job above passed.
   check:
     if: always()
-    needs: [rules, test, disks]
+    needs: [rules, test, disks, package]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed

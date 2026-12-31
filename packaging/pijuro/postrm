@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload || true
+fi
+if [ "$1" = purge ]; then
+  if [ -x /usr/bin/deb-systemd-helper ]; then
+    deb-systemd-helper purge pijuro-helper.service sanjuro.service >/dev/null || true
+  fi
+  rm -f /var/lib/pijuro/chosen.json
+  rmdir /var/lib/pijuro/videos /var/lib/pijuro 2>/dev/null || true
+  if [ -d /var/lib/sanjuro ]; then
+    echo "Your library's data is still in /var/lib/sanjuro. Delete that folder yourself if you don't need it."
+  fi
+fi

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+  deb-systemd-invoke stop sanjuro.service pijuro-helper.service >/dev/null || true
+fi
+if [ "$1" = remove ]; then
+  # The drive stays mounted. Only the second place where its folder is shown goes.
+  umount --lazy /var/lib/pijuro/videos 2>/dev/null || true
+fi

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs one of Sanjuro's own commands on the version that's installed, such as `sudo sanjuro users reset-password maya@example.com`.
+set -eu
+if [ "$(id -u)" != 0 ]; then
+  echo "This needs sudo: sudo sanjuro $*" >&2
+  exit 1
+fi
+# With the service's user, settings and limits.
+exec systemd-run --quiet --collect --wait --pipe --pty --service-type=exec \
+  --property=User=sanjuro --property=Group=sanjuro --property=WorkingDirectory=/var/lib/sanjuro \
+  --property=EnvironmentFile=/usr/lib/pijuro/sanjuro.env --property=EnvironmentFile=-/etc/default/sanjuro \
+  --property=NoNewPrivileges=yes --property=ProtectSystem=strict --property=ReadWritePaths=/var/lib/sanjuro --property=ProtectHome=yes \
+  --property="InaccessiblePaths=-/media -/mnt -/srv" --property=PrivateTmp=yes \
+  /usr/lib/pijuro/bin/start-sanjuro --flask "$@"

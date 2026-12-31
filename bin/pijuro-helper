@@ -1,5 +1,5 @@
-#!/usr/bin/python3 -I
-"""Starts the helper: python3 -I /usr/lib/pijuro/bin/pijuro-helper"""
+#!/usr/bin/python3 -IB
+"""Starts the helper. It leaves no compiled files in /usr/lib, which its package wouldn't know of."""
 import sys
 from pathlib import Path
 
