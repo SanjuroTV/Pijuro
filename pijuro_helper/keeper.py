@@ -294,7 +294,9 @@ class Keeper:
         def names(line):
             return line.source in drive.names or (
                 line.source.startswith("/dev/") and os.path.realpath(line.source) == drive.path)
-        return next((entry for entry in lines if names(entry)), None)
+        # One with the drive's own ID comes before one with a label, wherever they are in the file.
+        by_id = ("UUID=", "PARTUUID=", "/dev/disk/by-uuid/", "/dev/disk/by-partuuid/")
+        return min(filter(names, lines), key=lambda entry: not entry.source.startswith(by_id), default=None)
 
     def _free_name(self, drive, lines):
         name, taken = drives.folder_name(drive.label), {entry.at for entry in lines}

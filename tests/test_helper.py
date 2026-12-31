@@ -1,8 +1,10 @@
 """What needs no drives. What's mounted, and what lsblk and the other programs say, is made up."""
 import json
 import os
+import signal
 import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
@@ -84,6 +86,32 @@ def keeper(system):
 def test_only_places_that_can_hold_videos_are_offered(system):
     found = mounts.for_videos(mounts.read(system.mountinfo), system.view)
     assert [(m.at, m.read_only, m.elsewhere) for m in found] == [("/media/My Drive", True, False), ("/mnt/shared", False, True)]
+
+
+def test_a_label_names_a_drive_only_when_no_other_has_it(system, keeper, monkeypatch):
+    def lines(text):
+        found = drives.read(system, mounts.read(system.mountinfo))
+        return {d.path: line and line.at for d in found for line in [keeper._line(d, fstab.read(text))]}
+
+    movies = [node("/dev/sdd", "8:48", type="disk", children=[node("/dev/sdd1", "8:49", fstype="ext4", label="Movies", uuid="aaaa-1111")])]
+    monkeypatch.setattr(sys.modules[__name__], "DISKS", movies)
+    label = "LABEL=Movies /mnt/mine ext4 rw,noauto 0 0\n"
+    own = "UUID=aaaa-1111 /media/Movies ext4 ro,x-pijuro 0 0\n"
+    assert lines(label) == {"/dev/sdd1": "/mnt/mine"}
+    assert lines(label + own) == lines(own + label) == {"/dev/sdd1": "/media/Movies"}
+
+    movies.append(node("/dev/sde", "8:64", type="disk", children=[
+        node("/dev/sde1", "8:65", fstype="ext4", label="Movies", uuid="bbbb-2222")]))
+    assert lines(label) == {"/dev/sdd1": None, "/dev/sde1": None}
+    assert lines(label + own) == {"/dev/sdd1": "/media/Movies", "/dev/sde1": None}
+
+
+def test_a_program_that_takes_too_long_leaves_nothing_behind(monkeypatch):
+    started, start = [], subprocess.Popen
+    monkeypatch.setattr(subprocess, "Popen", lambda *args, **options: started.append(start(*args, **options)) or started[-1])
+    with pytest.raises(Problem, match="slow"):
+        System().run("sleep", "30", timeout=0.1)
+    assert started[0].returncode == -signal.SIGKILL
 
 
 def test_what_is_mounted_last_at_a_place_hides_the_rest(system):

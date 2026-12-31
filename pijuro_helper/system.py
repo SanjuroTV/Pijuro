@@ -1,4 +1,5 @@
 """Where things are on the system, and how its programs are run. Tests give the helper another one of these."""
+import contextlib
 import logging
 import os
 import pwd
@@ -41,8 +42,10 @@ class System:
         try:
             out, errors = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            # Not waited for: a program that's stuck on a drive or a network folder may not even end when it's killed.
             process.kill()
+            # Only for a moment: a program that's stuck on a drive or a network folder may not even end when it's killed.
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.wait(timeout=2)
             raise Problem("slow", args[0]) from None
         return process.returncode == 0, out, errors.decode("utf-8", "replace").strip()
 

@@ -14,6 +14,9 @@ KEPT = {"c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "e3c9e316-0b5c-4db8-817d-f92df00
 # Without NAME, lsblk lists parts beside their drive and not inside it.
 COLUMNS = "NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,UUID,PARTLABEL,PARTUUID,PARTTYPE,TRAN,MAJ:MIN"
 
+IDS = (("UUID", "uuid"), ("PARTUUID", "partuuid"))
+LABELS = (("LABEL", "label"), ("PARTLABEL", "partlabel"))
+
 
 @dataclass(frozen=True)
 class Drive:
@@ -39,7 +42,12 @@ def read(system, mounts):
         raise Problem("failed", errors)
     at_home = {m.device for m in mounts if m.at == "/" or m.at.startswith("/boot")}
     paths_at_home = {m.source for m in mounts if m.at == "/" or m.at.startswith("/boot")}
-    found = {}
+    disks, found, labels = json.loads(out)["blockdevices"], {}, Counter()
+
+    def count_labels(node):
+        labels.update({f"{key}={node[column]}" for key, column in LABELS if node[column]})
+        for child in node.get("children", ()):
+            count_labels(child)
 
     def mine(node):
         return node["maj:min"] in at_home or node["path"] in paths_at_home or any(map(mine, node.get("children", ())))
@@ -54,12 +62,15 @@ def read(system, mounts):
         if (node["parttype"] or "").lower() in KEPT or node["fstype"] == "swap" or node["path"].startswith("/dev/zram"):
             return
         label, uuid = node["label"] or "", node["uuid"] or ""
-        names = {node["path"]} | {f"{key}={node[column]}" for key, column in (
-            ("UUID", "uuid"), ("LABEL", "label"), ("PARTUUID", "partuuid"), ("PARTLABEL", "partlabel")) if node[column]}
+        names = {node["path"]} | {f"{key}={node[column]}" for key, column in IDS + LABELS if node[column]}
+        # A label that another drive has too doesn't say which of them is meant.
+        names = {name for name in names if labels[name] < 2}
         found[node["path"]] = Drive(node["path"], node["maj:min"], int(node["size"]), node["fstype"] or "", label, uuid,
                                     frozenset(names), usb)
 
-    for disk in json.loads(out)["blockdevices"]:
+    for disk in disks:
+        count_labels(disk)
+    for disk in disks:
         if not mine(disk):
             walk(disk, False)
     count = Counter(d.uuid for d in found.values() if d.uuid)
