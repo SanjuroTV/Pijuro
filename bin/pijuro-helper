@@ -1,0 +1,10 @@
+#!/usr/bin/python3 -I
+"""Starts the helper: python3 -I /usr/lib/pijuro/bin/pijuro-helper"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from pijuro_helper.start import main  # noqa: E402
+
+main()

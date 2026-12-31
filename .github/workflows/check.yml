@@ -9,8 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  # The one check a pull request needs before it's merged.
-  check:
+  rules:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -25,3 +24,41 @@ jobs:
           for file in rules/{commit-messages,no-private-links,no-real-hosts,no-named-products-in-plans}.mdc skills/commit-messages/SKILL.md; do
             cmp "pijuro/.cursor/$file" "server/.cursor/$file"
           done
+
+  # What needs no drives.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # Debian 13's.
+          python-version: "3.13"
+      - name: Check the code
+        run: bin/dev lint
+      - name: Run the tests
+        run: bin/dev test -rs
+
+  # The helper on real file systems.
+  disks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Load what each format needs
+        run: |
+          for module in loop xfs btrfs exfat vfat ntfs3; do sudo modprobe "$module" || echo "No $module here"; done
+      - name: Run the tests
+        run: bin/dev test-disks -rs
+
+  # The one check a pull request needs before it's merged: every job above passed.
+  check:
+    if: always()
+    needs: [rules, test, disks]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ]; done

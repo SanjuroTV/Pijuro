@@ -1,0 +1,24 @@
+[Unit]
+Description=Mounts drives for Sanjuro
+Before=sanjuro.service
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/pijuro/bin/pijuro-helper
+RuntimeDirectory=pijuro
+StateDirectory=pijuro
+Restart=always
+RestartSec=2
+# What it mounts has to be there for everyone, so nothing here may give it a view of the files of its own (ProtectSystem
+# and the like do).
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE CAP_KILL
+RestrictAddressFamilies=AF_UNIX
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

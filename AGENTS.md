@@ -7,6 +7,11 @@ network (`pijuro.local`) are called Pijuro: the app on it is Sanjuro, with its o
   request that does a step ticks it. What changes in Sanjuro itself is planned in Sanjuro's repository.
 - No page for the Pi is built before its mockups have been looked at and one is chosen.
 
+- `pijuro_helper/` is the program that mounts drives, and what it can be asked is in `docs/helper.md`. It runs as root, so it takes nothing but what's
+  on that list, looks into folders only with Sanjuro's rights (`look.py`), and uses only Python's standard library and Debian's own programs.
+- `bin/dev lint` and `bin/dev test` need Python. `bin/dev test-disks` needs Docker: it mounts real file systems, on disk images in a container.
+  All three pass before a push.
+
 Every change goes through a pull request.
 
 This repository is public. The rules in `.cursor/rules/` apply to all agents, not only Cursor: read every file there before
