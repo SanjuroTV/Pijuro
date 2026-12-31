@@ -1,0 +1,5 @@
+# Settings of Sanjuro's, one on each line, such as:
+#
+#   SANJURO_COOKIE_SECURE=1
+#
+# Library → Overview lists them. They count from the next start: sudo systemctl restart sanjuro

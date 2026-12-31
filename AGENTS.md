@@ -10,7 +10,9 @@ network (`pijuro.local`) are called Pijuro: the app on it is Sanjuro, with its o
 - `pijuro_helper/` is the program that mounts drives, and what it can be asked is in `docs/helper.md`. It runs as root, so it takes nothing but what's
   on that list, looks into folders only with Sanjuro's rights (`look.py`), and uses only Python's standard library and Debian's own programs.
 - `bin/dev lint` and `bin/dev test` need Python. `bin/dev test-disks` needs Docker: it mounts real file systems, on disk images in a container.
-  All three pass before a push.
+  `bin/dev test-package` needs Docker too: it installs our package and the launcher's on a Debian with systemd. All four pass before a push.
+- `packaging/` makes the Debian package `pijuro`: the helper, the services and the `sanjuro` command. `packaging/launcher` names the launcher's
+  package that it's tested with, and that package's SHA-256.
 
 Every change goes through a pull request.
 

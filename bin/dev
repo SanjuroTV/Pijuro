@@ -14,6 +14,9 @@ Usage: bin/dev <command> [args]
 
   test [args]        Run the tests that need no drives (args go to pytest)
   test-disks [args]  Run the helper on real file systems, on disk images in a container that may mount them
+  package [folder]   Make the Debian package, version 0.0, in dist/ or that folder. Needs Docker, or a Debian with dpkg-deb
+  test-package [args]
+                     Make the package, and install it with the launcher's on a Debian with systemd, in a container
   lint [args]        Check the scripts with shellcheck, and the code with ruff (args go to `ruff check`)
 EOF
 }
@@ -25,13 +28,37 @@ setup() {
   fi
 }
 
+package() {
+  local out=${1:-dist}
+  mkdir -p "$out"
+  out=$(cd "$out" && pwd -P)
+  if command -v dpkg-deb >/dev/null; then
+    packaging/build 0.0 "$out"
+  else
+    docker run --rm --volume "$PWD:/pijuro:ro" --volume "$out:/out" debian:13-slim /pijuro/packaging/build 0.0 /out
+  fi
+}
+
+# The launcher's package, as it was published.
+launcher() {
+  local version hash file
+  read -r version hash < packaging/launcher
+  file=sanjuro-launcher_${version}_all.deb
+  curl --fail --silent --show-error --location --output "$1/$file" "https://github.com/SanjuroTV/launcher/releases/download/v$version/$file"
+  "$VENV/bin/python" - "$1/$file" "$hash" <<'EOF'
+import hashlib, pathlib, sys
+if hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest() != sys.argv[2]:
+    sys.exit("The launcher's package isn't the one that packaging/launcher names")
+EOF
+}
+
 command=${1:-help}
 shift || true
 
 case $command in
   test)
     setup
-    exec "$VENV/bin/pytest" --ignore tests/disks "$@"
+    exec "$VENV/bin/pytest" --ignore tests/disks --ignore tests/package "$@"
     ;;
   test-disks)
     docker build --quiet --tag "$IMAGE" tests/disks
@@ -39,9 +66,20 @@ case $command in
     exec docker run --rm --privileged --volume "$PWD:/usr/src/pijuro:ro" --workdir /usr/src/pijuro "$IMAGE" \
       python3 -B -m pytest -p no:cacheprovider tests/disks "$@"
     ;;
+  package)
+    package "$@"
+    ;;
+  test-package)
+    setup
+    rm -rf dist/test && mkdir -p dist/test
+    package dist/test
+    launcher dist/test
+    docker build --quiet --tag "$IMAGE-package" tests/package
+    PIJURO_TEST_IMAGE=$IMAGE-package PIJURO_TEST_PACKAGES=$PWD/dist/test exec "$VENV/bin/pytest" -p no:cacheprovider tests/package "$@"
+    ;;
   lint)
     setup
-    "$VENV/bin/shellcheck" bin/dev
+    "$VENV/bin/shellcheck" bin/dev bin/start-sanjuro packaging/build packaging/pijuro/{sanjuro,postinst,prerm,postrm}
     exec "$VENV/bin/ruff" check . bin/pijuro-helper "$@"
     ;;
   help | -h | --help)
