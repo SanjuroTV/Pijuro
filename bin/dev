@@ -17,6 +17,9 @@ Usage: bin/dev <command> [args]
   package [folder]   Make the Debian package, version 0.0, in dist/ or that folder. Needs Docker, or a Debian with dpkg-deb
   test-package [args]
                      Make the package, and install it with the launcher's on a Debian with systemd, in a container
+  image [folder]     Make the image, version 0.0, in dist/ or that folder. Needs Docker on an ARM processor, and about 15 GB
+  test-image [folder]
+                     Look into the image in dist/ or that folder, and start its system in a container. Sanjuro installs itself there
   lint [args]        Check the scripts with shellcheck, and the code with ruff (args go to `ruff check`)
 EOF
 }
@@ -39,6 +42,13 @@ package() {
   fi
 }
 
+# Both packages, in a folder with nothing else.
+packages() {
+  rm -rf "$1" && mkdir -p "$1"
+  package "$1"
+  launcher "$1"
+}
+
 # The launcher's package, as it was published.
 launcher() {
   local version hash file
@@ -58,7 +68,7 @@ shift || true
 case $command in
   test)
     setup
-    exec "$VENV/bin/pytest" --ignore tests/disks --ignore tests/package "$@"
+    exec "$VENV/bin/pytest" --ignore tests/disks --ignore tests/package --ignore tests/image "$@"
     ;;
   test-disks)
     docker build --quiet --tag "$IMAGE" tests/disks
@@ -71,16 +81,27 @@ case $command in
     ;;
   test-package)
     setup
-    rm -rf dist/test && mkdir -p dist/test
-    package dist/test
-    launcher dist/test
+    packages dist/test
     docker build --quiet --tag "$IMAGE-package" tests/package
     PIJURO_TEST_IMAGE=$IMAGE-package PIJURO_TEST_PACKAGES=$PWD/dist/test exec "$VENV/bin/pytest" -p no:cacheprovider tests/package "$@"
     ;;
+  image)
+    setup
+    out=${1:-dist}
+    mkdir -p "$out"
+    packages dist/packages
+    exec image/build 0.0 dist/packages "$out"
+    ;;
+  test-image)
+    setup
+    out=$(cd "${1:-dist}" && pwd -P)
+    [[ $# -eq 0 ]] || shift
+    PIJURO_TEST_FOLDER=$out exec "$VENV/bin/pytest" -p no:cacheprovider tests/image "$@"
+    ;;
   lint)
     setup
-    "$VENV/bin/shellcheck" bin/dev bin/start-sanjuro packaging/build packaging/pijuro/{sanjuro,postinst,prerm,postrm}
-    exec "$VENV/bin/ruff" check . bin/pijuro-helper "$@"
+    "$VENV/bin/shellcheck" bin/dev bin/start-sanjuro packaging/build packaging/pijuro/{sanjuro,postinst,prerm,postrm} image/build tests/image/unpack image/stage-pijuro/prerun.sh image/stage-pijuro/00-packages/00-run.sh
+    exec "$VENV/bin/ruff" check . bin/pijuro-helper image/manifest "$@"
     ;;
   help | -h | --help)
     usage

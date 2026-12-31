@@ -1,0 +1,23 @@
+name: Image
+
+# Makes the image and starts its system in a container, when what's only used for the image changes. The packages on it have tests of their own (Check).
+on:
+  pull_request:
+    paths: [image/**, tests/image/**, .github/workflows/image.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Make the image
+        run: bin/dev image
+      - name: Look into it, and start it
+        run: bin/dev test-image dist -rs

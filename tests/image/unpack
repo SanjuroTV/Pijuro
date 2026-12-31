@@ -1,0 +1,11 @@
+#!/bin/bash
+# Writes what's on the image as one tar: its system, with the boot partition where the system has it.
+set -euo pipefail
+xz --decompress --threads=0 --stdout "$1" > /tmp/image.img
+start() { sfdisk --json /tmp/image.img | tr -d ' \n' | grep -o '"start":[0-9]*' | sed -n "$1s/.*://p"; }
+mkdir /tmp/system
+mount -o "ro,loop,noload,offset=$(($(start 2) * 512))" /tmp/image.img /tmp/system
+mount -o "ro,loop,offset=$(($(start 1) * 512)),sizelimit=$((($(start 2) - $(start 1)) * 512))" /tmp/image.img /tmp/system/boot/firmware
+# Docker has an /etc/hostname of its own, so the image's goes beside it.
+mkdir /tmp/more && cp /tmp/system/etc/hostname /tmp/more/hostname-on-the-image
+tar --create --numeric-owner --xattrs --directory /tmp/system . --directory /tmp/more hostname-on-the-image
