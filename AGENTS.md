@@ -1,0 +1,14 @@
+# Pijuro
+
+The Raspberry Pi image for [Sanjuro](https://github.com/SanjuroTV/Sanjuro). Only the image, this repository and the Pi's name on the
+network (`pijuro.local`) are called Pijuro: the app on it is Sanjuro, with its own name, logo and pages.
+
+- Plans live in `docs/plans/`, one file per feature, named `YYYY-MM-DD-HH-MM-SS-<topic>.md`, each with a task list. Keep them current: a pull
+  request that does a step ticks it. What changes in Sanjuro itself is planned in Sanjuro's repository.
+- No page for the Pi is built before its mockups have been looked at and one is chosen.
+
+Every change goes through a pull request.
+
+This repository is public. The rules in `.cursor/rules/` apply to all agents, not only Cursor: read every file there before
+working on a change, and follow them in files, commit messages and pull requests. They're copies of Sanjuro's: change them
+there, then here. The **Check** workflow fails when they differ.
