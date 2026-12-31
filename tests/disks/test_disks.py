@@ -22,13 +22,31 @@ SIZE = 320 * 1024 * 1024
 FSTAB = "# Someone's own lines\nproc /proc proc defaults 0 0\n"
 
 
+class Disks(System):
+    """lsblk asks udev what's on a drive, and a container has none. So this looks at the drive itself."""
+
+    def run(self, *args, **options):
+        done, out, errors = super().run(*args, **options)
+        if args[0] != "lsblk":
+            return done, out, errors
+        said = json.loads(out)
+        for node in said["blockdevices"]:
+            if node["type"] == "loop" and node["size"]:
+                found = subprocess.run(["blkid", "-p", "-o", "export", node["path"]], capture_output=True, text=True).stdout
+                values = dict(line.split("=", 1) for line in found.splitlines())
+                # A backslash in front of a space or such is only for shells.
+                node.update({key: values[name].replace("\\", "") for key, name in
+                             (("fstype", "TYPE"), ("label", "LABEL"), ("uuid", "UUID")) if name in values})
+        return done, json.dumps(said).encode(), errors
+
+
 def sh(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
 
 
 @pytest.fixture(autouse=True)
 def system():
-    system = System(kinds=("loop",), lsblk=("lsblk", "--properties-by", "blkid"))   # A container has no udev.
+    system = Disks(kinds=("loop",))
     system.fstab.write_text(FSTAB)
     system.view.mkdir(parents=True, exist_ok=True)
     system.remembered.unlink(missing_ok=True)

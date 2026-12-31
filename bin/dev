@@ -36,7 +36,7 @@ case $command in
   test-disks)
     docker build --quiet --tag "$IMAGE" tests/disks
     # Mounting needs the rights of a real computer. The container is thrown away afterwards, with all it mounted.
-    exec docker run --rm --privileged --volume "$PWD:/pijuro:ro" --workdir /pijuro "$IMAGE" \
+    exec docker run --rm --privileged --volume "$PWD:/usr/src/pijuro:ro" --workdir /usr/src/pijuro "$IMAGE" \
       python3 -B -m pytest -p no:cacheprovider tests/disks "$@"
     ;;
   lint)

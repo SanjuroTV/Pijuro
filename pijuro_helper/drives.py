@@ -34,7 +34,7 @@ class Drive:
 
 def read(system, mounts):
     """All drives but the one the system is on."""
-    done, out, errors = system.run(*system.lsblk, "--json", "--bytes", "--output", COLUMNS, timeout=20)
+    done, out, errors = system.run("lsblk", "--json", "--bytes", "--output", COLUMNS, timeout=20)
     if not done:
         raise Problem("failed", errors)
     at_home = {m.device for m in mounts if m.at == "/" or m.at.startswith("/boot")}

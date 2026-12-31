@@ -29,7 +29,6 @@ class System:
     user: str = "sanjuro"
     # The kinds of block device that can hold videos. Tests add "loop", for disk images.
     kinds: tuple = ("disk", "part", "crypt", "lvm")
-    lsblk: tuple = ("lsblk",)
 
     def run(self, *args, timeout=90, **options):
         """Runs a program, and gives (whether it worked, what it wrote, its errors)."""
