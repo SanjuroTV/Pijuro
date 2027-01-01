@@ -42,6 +42,8 @@ jobs:
   image:
     needs: build
     runs-on: ubuntu-24.04-arm
+    env:
+      ADDRESS: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -54,9 +56,9 @@ jobs:
       - name: Make the image
         run: |
           mkdir dist/image
-          image/build "${GITHUB_REF_NAME#v}" dist/packages dist/image "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          image/build "${GITHUB_REF_NAME#v}" dist/packages dist/image "$ADDRESS"
       - name: Look into it, and start it
-        run: bin/dev test-image dist/image -rs
+        run: PIJURO_TEST_ADDRESS=$ADDRESS bin/dev test-image dist/image -rs
       - uses: actions/upload-artifact@v7
         with:
           name: image

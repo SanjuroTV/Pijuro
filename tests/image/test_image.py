@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 FOLDER = os.environ.get("PIJURO_TEST_FOLDER")
+ADDRESS = os.environ.get("PIJURO_TEST_ADDRESS")  # where the image will be published, when it will be
 pytestmark = pytest.mark.skipif(not FOLDER, reason="bin/dev test-image runs these")
 HERE = Path(__file__).resolve().parent
 
@@ -79,7 +80,10 @@ def test_imagers_file(image):
     details = said["os_list"][0]
     # Imager shows no other devices than these, and lists the image only for those with a tag in common.
     assert said["imager"]["devices"] and all(set(device["tags"]) & set(details["devices"]) for device in said["imager"]["devices"])
-    assert Path(urllib.parse.unquote(urllib.parse.urlparse(details["url"]).path)).name == image.name
+    if ADDRESS:
+        assert details["url"] == f"{ADDRESS}/{image.name}" and details["icon"].startswith("https://")
+    else:
+        assert Path(urllib.parse.unquote(urllib.parse.urlparse(details["url"]).path)).name == image.name
     assert details["init_format"] == "cloudinit-rpi" and details["image_download_size"] == image.stat().st_size
     with image.open("rb") as file:
         assert hashlib.file_digest(file, "sha256").hexdigest() == details["image_download_sha256"]
