@@ -62,15 +62,16 @@ def test_nothing_on_it_is_from_where_it_was_made(look):
     assert look("ls -A /var/tmp /srv/videos | grep -v : || true") == ""
 
 
-def test_what_we_add(look):
+def test_what_we_add(look, image):
+    version = image.name.removeprefix("pijuro-").removesuffix(".img.xz")
     assert look("cat /hostname-on-the-image") == "pijuro"
     assert look("readlink -f /etc/localtime").endswith("UTC")
     assert look("systemctl is-enabled sanjuro pijuro-helper avahi-daemon").split() == ["enabled"] * 3
     installed = dict(line.split() for line in look("dpkg-query -W -f '${Package} ${Version}\\n'").splitlines())
-    assert installed["sanjuro-launcher"] and installed["pijuro"] and installed["python3"].startswith("3.13")
+    assert installed["sanjuro-launcher"] and installed["pijuro"] == version and installed["python3"].startswith("3.13")
     assert look("dpkg --audit; dpkg --verify pijuro sanjuro-launcher") == ""
     assert "sanjurotv.github.io/Pijuro" in look("cat /etc/apt/sources.list.d/pijuro.sources")
-    assert look("head -1 /etc/rpi-issue").startswith("Pijuro ")
+    assert look("head -1 /etc/rpi-issue").startswith(f"Pijuro {version}")
 
 
 def test_imagers_file(image):

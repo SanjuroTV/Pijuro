@@ -14,9 +14,9 @@ network (`pijuro.local`) are called Pijuro: the app on it is Sanjuro, with its o
   them from a repository with a throwaway key. All four pass before a push.
 - `packaging/` makes the Debian package `pijuro`: the helper, the services and the `sanjuro` command. `packaging/launcher` names the launcher's
   package that it's tested and published with, and that package's SHA-256.
-- `packaging/repository` makes the package repository that Pis update from. A tag such as `v0.1`, of a commit on `master`, publishes it (the
-  **Packages** workflow). The key that signs it is the secret `SIGNING_KEY` of the `packages` environment. It's never in a file here, a log or a
+- `packaging/repository` makes the package repository that Pis update from. The key that signs it is the secret `SIGNING_KEY` of the `packages` environment. It's never in a file here, a log or a
   message. Its public part is `packaging/pijuro/pijuro.pgp`.
+- A tag such as `v0.1`, of a commit on `master`, publishes that repository and an image with the same packages (the **Publish** workflow).
 - `image/` makes the image, with Raspberry Pi's own builder at the commit that `image/pi-gen` names. `bin/dev image` and `bin/dev test-image` need
   Docker on an ARM processor. Run both when something in `image/` changes. The **Image** workflow does too.
   Never run `test-image` and `test-disks` at the same time: each sees the other's disks.

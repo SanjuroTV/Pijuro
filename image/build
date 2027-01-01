@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Makes the image, with Raspberry Pi's own builder (https://github.com/RPi-Distro/pi-gen) in Docker, on a computer with an ARM processor.
 #
-#   image/build VERSION PACKAGES FOLDER     VERSION is like 1.0, and PACKAGES has the two .deb files
+#   image/build VERSION PACKAGES FOLDER [ADDRESS]
+#
+# VERSION is like 1.0, and PACKAGES has the two .deb files. ADDRESS is where the image will be published. Without one, Imager takes it from FOLDER.
 #
 # It writes `pijuro-VERSION.img.xz`, its SHA-256, the list of what's on it, and `pijuro-VERSION.rpi-imager-manifest`, which Raspberry Pi Imager
 # opens with a double-click: Imager offers its settings, such as the Wi-Fi, only for images it's told about.
@@ -33,4 +35,4 @@ rm "$work/stage2/EXPORT_IMAGE"
 (cd "$work" && CONTAINER_NAME="pijuro-image-$$" ./build-docker.sh)
 mv "$work/deploy/$name.img.xz" "$out/"
 mv "$work/deploy/$name.info" "$out/$name.txt"
-python3 "$here/manifest" "$version" "$work/deploy/$name.os.json" "$out"
+python3 "$here/manifest" "$version" "$work/deploy/$name.os.json" "$out" ${4:+"$4"}
