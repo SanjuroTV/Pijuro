@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Before packages are published (`packages.yml`).
+  workflow_call:
 
 permissions:
   contents: read

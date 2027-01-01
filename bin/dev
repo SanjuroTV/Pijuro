@@ -15,8 +15,11 @@ Usage: bin/dev <command> [args]
   test [args]        Run the tests that need no drives (args go to pytest)
   test-disks [args]  Run the helper on real file systems, on disk images in a container that may mount them
   package [folder]   Make the Debian package, version 0.0, in dist/ or that folder. Needs Docker, or a Debian with dpkg-deb
+  packages [folder] [version]
+                     Make it and get the launcher's, in dist/packages or that folder, which is emptied first
   test-package [args]
-                     Make the package, and install it with the launcher's on a Debian with systemd, in a container
+                     Make the package, and install it with the launcher's on a Debian with systemd, in a container.
+                     Then update both from a repository with a throwaway key
   image [folder]     Make the image, version 0.0, in dist/ or that folder. Needs Docker on an ARM processor, and about 15 GB
   test-image [folder]
                      Look into the image in dist/ or that folder, and start its system in a container. Sanjuro installs itself there
@@ -32,20 +35,20 @@ setup() {
 }
 
 package() {
-  local out=${1:-dist}
+  local out=${1:-dist} version=${2:-0.0}
   mkdir -p "$out"
   out=$(cd "$out" && pwd -P)
   if command -v dpkg-deb >/dev/null; then
-    packaging/build 0.0 "$out"
+    packaging/build "$version" "$out"
   else
-    docker run --rm --volume "$PWD:/pijuro:ro" --volume "$out:/out" debian:13-slim /pijuro/packaging/build 0.0 /out
+    docker run --rm --volume "$PWD:/pijuro:ro" --volume "$out:/out" debian:13-slim /pijuro/packaging/build "$version" /out
   fi
 }
 
 # Both packages, in a folder with nothing else.
 packages() {
   rm -rf "$1" && mkdir -p "$1"
-  package "$1"
+  package "$1" "${2:-0.0}"
   launcher "$1"
 }
 
@@ -79,6 +82,10 @@ case $command in
   package)
     package "$@"
     ;;
+  packages)
+    setup
+    packages "${1:-dist/packages}" "${2:-0.0}"
+    ;;
   test-package)
     setup
     packages dist/test
@@ -100,7 +107,7 @@ case $command in
     ;;
   lint)
     setup
-    "$VENV/bin/shellcheck" bin/dev bin/start-sanjuro packaging/build packaging/pijuro/{sanjuro,postinst,prerm,postrm} image/build tests/image/unpack image/stage-pijuro/prerun.sh image/stage-pijuro/00-packages/00-run.sh
+    "$VENV/bin/shellcheck" bin/dev bin/start-sanjuro packaging/build packaging/repository packaging/pijuro/{sanjuro,postinst,prerm,postrm} image/build tests/image/unpack image/export/*.sh image/stage-pijuro/prerun.sh image/stage-pijuro/00-packages/00-run.sh
     exec "$VENV/bin/ruff" check . bin/pijuro-helper image/manifest "$@"
     ;;
   help | -h | --help)

@@ -69,6 +69,7 @@ def test_what_we_add(look):
     installed = dict(line.split() for line in look("dpkg-query -W -f '${Package} ${Version}\\n'").splitlines())
     assert installed["sanjuro-launcher"] and installed["pijuro"] and installed["python3"].startswith("3.13")
     assert look("dpkg --audit; dpkg --verify pijuro sanjuro-launcher") == ""
+    assert "sanjurotv.github.io/Pijuro" in look("cat /etc/apt/sources.list.d/pijuro.sources")
     assert look("head -1 /etc/rpi-issue").startswith("Pijuro ")
 
 
