@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Makes the image, with Raspberry Pi's own builder (https://github.com/RPi-Distro/pi-gen) in Docker, on a computer with an ARM processor.
+#
+#   image/build VERSION PACKAGES FOLDER     VERSION is like 1.0, and PACKAGES has the two .deb files
+#
+# It writes `pijuro-VERSION.img.xz`, its SHA-256, the list of what's on it, and `pijuro-VERSION.rpi-imager-manifest`, which Raspberry Pi Imager
+# opens with a double-click: Imager offers its settings, such as the Wi-Fi, only for images it's told about.
+set -euo pipefail
+
+version=${1:?Which version?}
+packages=$(cd "${2:?Which folder has the packages?}" && pwd -P)
+out=$(cd "${3:?Into which folder?}" && pwd -P)
+[[ $version =~ ^[0-9]+\.[0-9]+$ ]] || { echo "The version is $version: it has to be like 1.0" >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd -P)
+name=pijuro-$version
+
+# Exactly the builder that image/pi-gen names, so that a change to it is a change here.
+work=$(mktemp -d "$out/.build.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+git init --quiet "$work"
+git -C "$work" fetch --quiet --depth 1 https://github.com/RPi-Distro/pi-gen "$(cat "$here/pi-gen")"
+git -C "$work" checkout --quiet FETCH_HEAD
+
+cp -R "$here/stage-pijuro" "$work/"
+mkdir "$work/stage-pijuro/00-packages/files"
+cp "$packages"/pijuro_*_all.deb "$packages"/sanjuro-launcher_*_all.deb "$work/stage-pijuro/00-packages/files/"
+# Raspberry Pi OS Lite itself isn't needed as an image of its own.
+rm "$work/stage2/EXPORT_IMAGE"
+{ cat "$here/config"; printf 'IMG_NAME=%s\nIMG_FILENAME=%s\nARCHIVE_FILENAME=%s\nPI_GEN_RELEASE="Pijuro %s"\n' "$name" "$name" "$name" "$version"; } > "$work/config"
+
+(cd "$work" && CONTAINER_NAME="pijuro-image-$$" ./build-docker.sh)
+mv "$work/deploy/$name.img.xz" "$out/"
+mv "$work/deploy/$name.info" "$out/$name.txt"
+python3 "$here/manifest" "$version" "$work/deploy/$name.os.json" "$out"

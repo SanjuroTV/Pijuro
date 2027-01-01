@@ -1,0 +1,10 @@
+# What Raspberry Pi's image builder is told. `image/build` adds the version, and leaves the rest of Raspberry Pi OS Lite as it is.
+STAGE_LIST="stage0 stage1 stage2 stage-pijuro"
+RELEASE=trixie
+TARGET_HOSTNAME=pijuro
+# Welcome then suggests the browser's, unless Imager set one.
+TIMEZONE_DEFAULT=Etc/UTC
+# Nobody can sign in until Imager, or a screen and keyboard, make a user. No password is set here, ever.
+ENABLE_SSH=0
+DISABLE_FIRST_BOOT_USER_RENAME=0
+DEPLOY_COMPRESSION=xz

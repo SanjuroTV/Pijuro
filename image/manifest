@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Describes an image to Raspberry Pi Imager: image/manifest VERSION DETAILS FOLDER [ADDRESS]
+
+DETAILS is what the builder says of the image, and FOLDER has the image. ADDRESS is where it's published. Without one, Imager takes it from the folder."""
+import json
+import sys
+from pathlib import Path
+
+# Sanjuro's own mark, its `favicon.svg` as a PNG.
+ICON = "https://raw.githubusercontent.com/SanjuroTV/Pijuro/master/image/icon.png"
+
+# Imager lists only the devices that the file names. This is Raspberry Pi's own entry, in https://downloads.raspberrypi.com/os_list_imagingutility_v4.json.
+# Only those that the image has been rehearsed on are here.
+PI_4 = {
+    "name": "Raspberry Pi 4",
+    "tags": ["pi4-64bit"],
+    "default": True,
+    "icon": "https://downloads.raspberrypi.com/imager/icons/RPi_4.png",
+    "description": "Raspberry Pi 4 Model B, 400, and Compute Module 4 / 4S",
+    "matching_type": "exclusive",
+    "capabilities": [],
+}
+
+
+def manifest(version, details, folder, address=None):
+    file = details["image_filename"]
+    return {"imager": {"devices": [PI_4]}, "os_list": [{
+        "name": f"Pijuro {version}",
+        "description": "Sanjuro, a video library, on Raspberry Pi OS Lite (64-bit)",
+        "icon": ICON if address else (Path(__file__).resolve().parent / "icon.png").as_uri(),
+        "website": "https://github.com/SanjuroTV/Pijuro",
+        "url": f"{address}/{file}" if address else (Path(folder).resolve() / file).as_uri(),
+        "extract_size": details["extract_size"],
+        "extract_sha256": details["extract_sha256"],
+        "image_download_size": details["image_download_size"],
+        "image_download_sha256": details["image_download_sha256"],
+        "release_date": details["release_date"],
+        # How Raspberry Pi OS takes Imager's settings since Debian 13.
+        "init_format": "cloudinit-rpi",
+        "devices": PI_4["tags"],
+    }]}
+
+
+if __name__ == "__main__":
+    version, details, folder, *address = sys.argv[1:]
+    details = json.loads(Path(details).read_text())
+    name = f"pijuro-{version}"
+    Path(folder, f"{name}.rpi-imager-manifest").write_text(json.dumps(manifest(version, details, folder, *address), indent=2) + "\n")
+    Path(folder, f"{name}.sha256").write_text(f"{details['image_download_sha256']}  {details['image_filename']}\n")

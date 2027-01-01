@@ -13,6 +13,9 @@ network (`pijuro.local`) are called Pijuro: the app on it is Sanjuro, with its o
   `bin/dev test-package` needs Docker too: it installs our package and the launcher's on a Debian with systemd. All four pass before a push.
 - `packaging/` makes the Debian package `pijuro`: the helper, the services and the `sanjuro` command. `packaging/launcher` names the launcher's
   package that it's tested with, and that package's SHA-256.
+- `image/` makes the image, with Raspberry Pi's own builder at the commit that `image/pi-gen` names. `bin/dev image` and `bin/dev test-image` need
+  Docker on an ARM processor. Run both when something in `image/` changes. The **Image** workflow does too.
+  Never run `test-image` and `test-disks` at the same time: each sees the other's disks.
 
 Every change goes through a pull request.
 
