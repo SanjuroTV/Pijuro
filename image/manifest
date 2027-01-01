@@ -9,10 +9,22 @@ from pathlib import Path
 # Sanjuro's own mark, its `favicon.svg` as a PNG.
 ICON = "https://raw.githubusercontent.com/SanjuroTV/Pijuro/master/image/icon.png"
 
+# Imager lists only the devices that the file names. This is Raspberry Pi's own entry, in https://downloads.raspberrypi.com/os_list_imagingutility_v4.json.
+# Only those that the image has been rehearsed on are here.
+PI_4 = {
+    "name": "Raspberry Pi 4",
+    "tags": ["pi4-64bit"],
+    "default": True,
+    "icon": "https://downloads.raspberrypi.com/imager/icons/RPi_4.png",
+    "description": "Raspberry Pi 4 Model B, 400, and Compute Module 4 / 4S",
+    "matching_type": "exclusive",
+    "capabilities": [],
+}
+
 
 def manifest(version, details, folder, address=None):
     file = details["image_filename"]
-    return {"os_list": [{
+    return {"imager": {"devices": [PI_4]}, "os_list": [{
         "name": f"Pijuro {version}",
         "description": "Sanjuro, a video library, on Raspberry Pi OS Lite (64-bit)",
         "icon": ICON if address else (Path(__file__).resolve().parent / "icon.png").as_uri(),
@@ -25,8 +37,7 @@ def manifest(version, details, folder, address=None):
         "release_date": details["release_date"],
         # How Raspberry Pi OS takes Imager's settings since Debian 13.
         "init_format": "cloudinit-rpi",
-        # Only those it has been rehearsed on.
-        "devices": ["pi4-64bit"],
+        "devices": PI_4["tags"],
     }]}
 
 

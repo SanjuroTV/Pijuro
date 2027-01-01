@@ -73,7 +73,10 @@ def test_what_we_add(look):
 
 
 def test_imagers_file(image):
-    details = json.loads(next(Path(FOLDER).glob("*.rpi-imager-manifest")).read_text())["os_list"][0]
+    said = json.loads(next(Path(FOLDER).glob("*.rpi-imager-manifest")).read_text())
+    details = said["os_list"][0]
+    # Imager shows no other devices than these, and lists the image only for those with a tag in common.
+    assert said["imager"]["devices"] and all(set(device["tags"]) & set(details["devices"]) for device in said["imager"]["devices"])
     assert Path(urllib.parse.unquote(urllib.parse.urlparse(details["url"]).path)).name == image.name
     assert details["init_format"] == "cloudinit-rpi" and details["image_download_size"] == image.stat().st_size
     with image.open("rb") as file:
