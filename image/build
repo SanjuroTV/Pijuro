@@ -24,6 +24,8 @@ git -C "$work" checkout --quiet FETCH_HEAD
 cp -R "$here/stage-pijuro" "$work/"
 mkdir "$work/stage-pijuro/00-packages/files"
 cp "$packages"/pijuro_*_all.deb "$packages"/sanjuro-launcher_*_all.deb "$work/stage-pijuro/00-packages/files/"
+# Before and after the builder's own `01-run.sh` there.
+cp "$here"/export/*.sh "$work/export-image/02-set-sources/"
 # Raspberry Pi OS Lite itself isn't needed as an image of its own.
 rm "$work/stage2/EXPORT_IMAGE"
 { cat "$here/config"; printf 'IMG_NAME=%s\nIMG_FILENAME=%s\nARCHIVE_FILENAME=%s\nPI_GEN_RELEASE="Pijuro %s"\n' "$name" "$name" "$name" "$version"; } > "$work/config"

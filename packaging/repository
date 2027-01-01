@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Makes the package repository that Pis update from: the packages, the lists that apt reads, and a signature over them.
+#
+#   packaging/repository PACKAGES FOLDER KEYRING     FOLDER is made, and is what's published
+#
+# It signs with the one secret key in GnuPG's folder (GNUPGHOME), then checks the result with KEYRING, the public key that Pis have: a
+# repository they'd refuse is never published. Needs apt-utils and gpg.
+set -euo pipefail
+
+packages=${1:?Which folder has the packages?}
+out=${2:?Into which folder?}
+keyring=$(realpath "${3:?Which public key do Pis have?}")
+suite=trixie
+[[ ! -e $out ]] || { echo "$out is there already" >&2; exit 2; }
+
+# Both packages fit every processor, so there's one list, for `all`.
+lists=dists/$suite/main/binary-all
+mkdir -p "$out/pool" "$out/$lists"
+cp "$packages"/pijuro_*_all.deb "$packages"/sanjuro-launcher_*_all.deb "$out/pool/"
+cd "$out"
+apt-ftparchive packages pool > "$lists/Packages"
+xz --keep "$lists/Packages"
+[[ $(grep -c '^Package: ' "$lists/Packages") == 2 ]] || { echo "There should be one of each package" >&2; exit 1; }
+release=$(apt-ftparchive \
+  -o APT::FTPArchive::Release::Origin=Pijuro -o APT::FTPArchive::Release::Label=Pijuro \
+  -o APT::FTPArchive::Release::Suite="$suite" -o APT::FTPArchive::Release::Codename="$suite" \
+  -o APT::FTPArchive::Release::Architectures=all -o APT::FTPArchive::Release::Components=main \
+  release "dists/$suite")
+gpg --batch --yes --clearsign --digest-algo SHA512 --output "dists/$suite/InRelease" <<< "$release"
+gpgv --quiet --keyring "$keyring" --output /dev/null "dists/$suite/InRelease"

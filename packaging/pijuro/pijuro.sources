@@ -1,0 +1,7 @@
+# Newer versions of `pijuro` and `sanjuro-launcher`. Sanjuro itself is updated in Library → Updates.
+Types: deb
+URIs: https://sanjurotv.github.io/Pijuro/
+Suites: trixie
+Components: main
+Architectures: all
+Signed-By: /usr/share/keyrings/pijuro.pgp

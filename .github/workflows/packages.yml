@@ -1,0 +1,78 @@
+name: Packages
+
+# Publishes the packages that Pis update to, for a tag such as v0.1. It's a website of files, on GitHub Pages.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# One at a time, so an older one never replaces a newer one.
+concurrency:
+  group: packages
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: The tag is a version, of something that's on master
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+(\.[0-9]+)+$ ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+      - name: Make our package, and get the launcher's
+        run: bin/dev packages dist/packages "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/packages
+          if-no-files-found: error
+
+  # The only job that has the key, so it does nothing else. Only tags that start with v can use this environment.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: packages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist/packages
+      - name: Get what makes the lists
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils gnupg gpgv xz-utils
+      - name: Make the repository
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/key
+          mkdir -m 700 "$GNUPGHOME"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --quiet --import <<< "$SIGNING_KEY"
+          packaging/repository dist/packages dist/repository packaging/pijuro/pijuro.pgp
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/repository
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

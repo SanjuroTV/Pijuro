@@ -28,10 +28,13 @@ put 644 "$from/sysusers.conf" usr/lib/sysusers.d/pijuro.conf
 put 644 "$from/tmpfiles.conf" usr/lib/tmpfiles.d/pijuro.conf
 for unit in "$here"/packaging/systemd/*.service; do put 644 "$unit" "usr/lib/systemd/system/${unit##*/}"; done
 put 644 "$from/default" etc/default/sanjuro
+# Where newer versions come from, and the key they have to be signed with (`packaging/repository`).
+put 644 "$from/pijuro.sources" etc/apt/sources.list.d/pijuro.sources
+put 644 "$from/pijuro.pgp" usr/share/keyrings/pijuro.pgp
 put 644 "$here/LICENSE" usr/share/doc/pijuro/copyright
 for script in postinst prerm postrm; do put 755 "$from/$script" "DEBIAN/$script"; done
 # What its owner changes there stays when a newer package comes.
-echo /etc/default/sanjuro > "$root/DEBIAN/conffiles"
+printf '%s\n' /etc/default/sanjuro /etc/apt/sources.list.d/pijuro.sources > "$root/DEBIAN/conffiles"
 
 # In KiB, from the files themselves, as disks differ in what a file takes.
 size=$(find "$root/usr" "$root/etc" -type f -printf '%s\n' | awk '{ n += int(($1 + 1023) / 1024) } END { print n }')

@@ -14,8 +14,8 @@ ASK = """import json,socket,sys
 s=socket.socket(socket.AF_UNIX); s.connect("/run/pijuro/helper.sock"); s.sendall(sys.argv[1].encode()+b"\\n"); print(s.makefile().readline())"""
 
 
-def docker(*args, check=True, timeout=300):
-    done = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout)
+def docker(*args, check=True, timeout=300, given=None):
+    done = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout, input=given)
     assert not check or done.returncode == 0, done.stdout + done.stderr
     return done.stdout.strip()
 
@@ -42,8 +42,15 @@ class Pi:
     def run(self, *command, check=True):
         return docker("exec", self.name, *command, check=check)
 
-    def sh(self, text, check=True):
+    def sh(self, text, check=True, given=None):
+        """`given` is what it reads."""
+        if given is not None:
+            return docker("exec", "--interactive", self.name, "sh", "-c", text, check=check, given=given)
         return self.run("sh", "-c", text, check=check)
+
+    def remove(self):
+        print(self.sh("journalctl --no-pager --output=cat --unit sanjuro --unit pijuro-helper | tail -60", check=False))
+        docker("rm", "--force", "--volumes", self.name)
 
     def install(self):
         """As on the image, but Sanjuro is the stand-in."""
@@ -68,8 +75,7 @@ def pi():
         pi.install()
         yield pi
     finally:
-        print(pi.sh("journalctl --no-pager --output=cat --unit sanjuro --unit pijuro-helper | tail -60", check=False))
-        docker("rm", "--force", "--volumes", pi.name)
+        pi.remove()
 
 
 def test_sanjuro_runs_with_its_own_user_and_settings(pi):
