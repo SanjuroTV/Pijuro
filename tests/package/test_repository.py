@@ -89,5 +89,6 @@ def refused(pi):
 def test_a_right_one_is_taken_after_all_that(pi):
     """So what was refused before was refused for its signature, not because the tests ask wrongly."""
     assert publish(pi, "6.6").endswith("published")
-    pi.sh(f"rm -rf /var/cache/apt/archives/*.deb; {LOOK} && {INSTALL} full-upgrade")
+    # The last test's list too: apt asks for a newer one by the second, and this one can be made within the same.
+    pi.sh(f"rm -rf /var/cache/apt/archives/*.deb /var/lib/apt/lists/127.0.0.1*; {LOOK} && {INSTALL} full-upgrade")
     assert installed(pi) == "6.6"
