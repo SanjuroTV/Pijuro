@@ -1,0 +1,135 @@
+name: Publish
+
+# A tag such as v0.1 publishes the packages that Pis update to, as a website of files on GitHub Pages, and an image with the same packages, as a
+# release of this repository. Neither is published when a check of either fails.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# One at a time, so an older one never replaces a newer one.
+concurrency:
+  group: publish
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: The tag is a version, of something that's on master
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+$ ]] || { echo "The tag is $GITHUB_REF_NAME: it has to be like v0.1"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+      - name: Make our package, and get the launcher's
+        run: bin/dev packages dist/packages "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/packages
+          if-no-files-found: error
+
+  image:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    env:
+      ADDRESS: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist/packages
+      - name: Make the image
+        run: |
+          mkdir dist/image
+          image/build "${GITHUB_REF_NAME#v}" dist/packages dist/image "$ADDRESS"
+      - name: Look into it, and start it
+        run: PIJURO_TEST_ADDRESS=$ADDRESS bin/dev test-image dist/image -rs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: dist/image
+          if-no-files-found: error
+          # It's compressed already, and it's in the release afterwards.
+          compression-level: 0
+          retention-days: 3
+
+  # The only job that has the key, so it does nothing else. Only tags that start with v can use this environment.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: packages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist/packages
+      - name: Get what makes the lists
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils gnupg gpgv xz-utils
+      - name: Make the repository
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/key
+          mkdir -m 700 "$GNUPGHOME"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --quiet --import <<< "$SIGNING_KEY"
+          packaging/repository dist/packages dist/repository packaging/pijuro/pijuro.pgp
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/repository
+
+  packages:
+    needs: [sign, image]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # After the packages, so an image never has newer ones than its repository.
+  release:
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+          path: image
+      # A pre-release until the image has been rehearsed (the plan's step 8).
+      - name: Publish the image
+        run: >-
+          gh release create "$GITHUB_REF_NAME" image/* --verify-tag --prerelease --title "Pijuro ${GITHUB_REF_NAME#v}" --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTES: |
+            An early image, to try. It hasn't been tested enough to rely on.
+
+            Download the file that ends in `.rpi-imager-manifest` and open it with Raspberry Pi Imager, which then downloads the image and writes it to a card. Check the name that Imager gives the Pi: it fills in the last one it was given. With the name `pijuro`, Sanjuro opens at `http://pijuro.local`.
+
+            A Pi that runs Pijuro already needs no new image. It gets this version with `sudo apt update` and `sudo apt full-upgrade`.
+
+            Raspberry Pi is a trademark of Raspberry Pi Ltd. This project isn't made or endorsed by them.
