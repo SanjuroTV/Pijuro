@@ -24,7 +24,7 @@ Directions below apply to the [latest version](https://github.com/SanjuroTV/Piju
    - **Hostname:** the default is `pijuro`.
    - **Time zone.**
    - **User name and password.**
-   - **SSH,** if you want to sign in.
+   - **SSH,** for remote shell access.
    - **Wi-Fi,** unless you use a network cable.
 5. **Write the card.**
 
