@@ -121,15 +121,14 @@ jobs:
         with:
           name: image
           path: image
-      # A pre-release until the image has been rehearsed (the plan's step 8).
       - name: Publish the image
         run: >-
-          gh release create "$GITHUB_REF_NAME" image/* --verify-tag --prerelease --title "Pijuro ${GITHUB_REF_NAME#v}" --notes "$NOTES"
+          gh release create "$GITHUB_REF_NAME" image/* --verify-tag --latest --title "Pijuro ${GITHUB_REF_NAME#v}" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NOTES: |
-            An early image, to try. It hasn't been tested enough to rely on.
+            Sanjuro, a self-hosted video library, for the Raspberry Pi 4 and 5.
 
             Two ways to write the card, with steps for both in the README:
 
