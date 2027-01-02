@@ -24,7 +24,7 @@ Directions below apply to the [latest version](https://github.com/SanjuroTV/Piju
    - **Hostname:** the default is `pijuro`.
    - **Time zone.**
    - **User name and password.**
-   - **SSH:** turn on to copy videos over the network or update the system.
+   - **SSH,** if you want to sign in.
    - **Wi-Fi,** unless you use a network cable.
 5. **Write the card.**
 
@@ -81,8 +81,6 @@ Scanning takes a few seconds per video. Start watching while the scan runs.
 ## Supported drives
 
 **Use ext4.** exFAT and FAT32 work too, but are more easily damaged. NTFS, XFS, Btrfs and HFS+ are also supported.
-
-Windows and Macs can't open ext4 without extra software, but you can [copy videos over the network](docs/copying-videos.md).
 
 ## Source code
 
