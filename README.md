@@ -23,7 +23,8 @@ Directions below apply to the [latest version](https://github.com/SanjuroTV/Piju
 4. **Fill in the settings:**
    - **Hostname:** the default is `pijuro`.
    - **Time zone.**
-   - **User name and password,** for SSH.
+   - **User name and password.**
+   - **SSH:** turn on to copy videos over the network or update the system.
    - **Wi-Fi,** unless you use a network cable.
 5. **Write the card.**
 
