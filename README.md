@@ -10,22 +10,58 @@ to a card, connect a drive with your videos, and set it up in a browser.
   gets slow, or stops in the middle of its work.
 - A memory card of 16 GB or more. Everything on it will be erased.
 - A USB drive with your videos. Nothing on it is changed or erased. An SSD works better than a memory stick, which is slower.
-- A computer with [Raspberry Pi Imager](https://www.raspberrypi.com/software/).
+- A computer that can write the card.
 
-## Set it up
+## Write the card
 
-1. **Download** the file that ends in `.rpi-imager-manifest` from the [latest version](https://github.com/SanjuroTV/Pijuro/releases/latest).
-   You don't need the other files.
-2. **Open it** with a double-click. Raspberry Pi Imager starts, and offers Pijuro as the system.
-3. **Choose** your Raspberry Pi, Pijuro and your card. Then Imager asks for a few settings:
+There are two ways. Both files are with the [latest version](https://github.com/SanjuroTV/Pijuro/releases/latest). You need only one of them.
+
+### With Raspberry Pi Imager
+
+Use this if you aren't sure, or if the Raspberry Pi will be on Wi-Fi.
+
+1. **Download** the file that ends in `.rpi-imager-manifest`, and open it with a double-click. [Raspberry Pi Imager](https://www.raspberrypi.com/software/) starts, and offers Pijuro as
+   the system. It downloads the rest itself.
+2. **Choose** your Raspberry Pi, Pijuro and your card. Then Imager asks for a few settings:
    - **The name** (hostname): type `pijuro`. Imager may fill in one that you used before.
    - **The time zone.**
    - **A user name and password.** You need them only if you sign in to the Raspberry Pi itself. Sanjuro has its own accounts.
    - **Your Wi-Fi.** Skip it if you use a network cable, which is faster.
-4. **Write the card.** Then put it into the Raspberry Pi, connect the drive, and connect the power last.
-5. **Wait two or three minutes,** and open **http://pijuro.local** in a browser on the same network. Type the `http://` too: without it,
+3. **Write the card.**
+
+### With `dd`
+
+For those who know their way around a terminal on Linux or a Mac. Nothing asks for settings this way, so **the Raspberry Pi needs a network cable**, and nobody can sign in to it over SSH. Its name is
+`pijuro`, and Sanjuro asks for the time zone.
+
+1. **Download** the file that ends in `.img.xz`, and the one that ends in `.sha256`. In their folder, check the download and unpack it, with the version's number for `X.Y`. It takes about
+   4 GB of space.
+
+   ```sh
+   # Linux
+   sha256sum -c pijuro-X.Y.sha256 && unxz --keep pijuro-X.Y.img.xz
+   # Mac
+   shasum -a 256 -c pijuro-X.Y.sha256 && gunzip -k pijuro-X.Y.img.xz
+   ```
+
+2. **Find the card** with `lsblk` on Linux, or `diskutil list` on a Mac. Look at the size to be sure which one it is: **`dd` erases whatever you name, without asking.**
+3. **Write it,** with your card's name for `sdX` or `diskN`. On Linux, unmount it first if it was mounted.
+
+   ```sh
+   # Linux
+   sudo dd if=pijuro-X.Y.img of=/dev/sdX bs=4M conv=fsync status=progress
+   # Mac
+   diskutil unmountDisk /dev/diskN
+   sudo dd if=pijuro-X.Y.img of=/dev/rdiskN bs=4m
+   diskutil eject /dev/diskN
+   ```
+
+## Start it
+
+1. **Put the card into the Raspberry Pi,** connect the drive, and connect the power last.
+2. **Wait two or three minutes,** and open **http://pijuro.local** in a browser on the same network. Type the `http://` too: without it,
    some browsers look for a secure page, which isn't there.
-6. **Follow the pages.** You create your account and say where your videos are. If your drive is listed as not mounted, choose it, and it's
+3. **Follow the pages.** You create your account and say where your videos are. If your drive is listed as not mounted, choose it, and it's
    mounted for you.
 
 Sanjuro then looks through your videos. That takes a few seconds for each, and you can watch the first ones while it goes on.
