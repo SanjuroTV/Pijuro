@@ -3,6 +3,8 @@
 You can copy videos onto the drive while it stays connected to the Raspberry Pi. This uses SSH, so it's for those who have used a terminal before.
 
 1. **Turn on SSH** in Raspberry Pi Imager's settings when you write the card, and make a user there, such as `maya`.
+   Card written with `dd`? Connect a screen and keyboard to the Raspberry Pi: it asks you to make a user. Then sign in and run `sudo raspi-config` to turn on SSH,
+   under **Interface Options**.
 2. **Let the Raspberry Pi write to the drive:** in Sanjuro, open **Library → Videos folder** and uncheck **Mount it read-only**. Sanjuro itself still
    can't change your videos.
 3. **Copy them** from your computer. The page shows where the drive is, such as `/media/Movies`:

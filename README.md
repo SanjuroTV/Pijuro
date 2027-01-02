@@ -30,7 +30,7 @@ Directions below apply to the [latest version](https://github.com/SanjuroTV/Piju
 
 ### With `dd`
 
-Linux or Mac. Unless connected via Ethernet, will need a separate Wi-Fi configuration.
+Linux or Mac. Unless connected via Ethernet, will need a separate Wi-Fi configuration. For Wi-Fi and SSH out of the box, use Raspberry Pi Imager.
 
 1. **Download and unpack:**
 
