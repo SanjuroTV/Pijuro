@@ -4,5 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd
       util-linux mount e2fsprogs avahi-daemon procps apt-utils gnupg gpgv xz-utils
 # Debian's image keeps packages from starting services, which a real computer doesn't.
 RUN rm -f /usr/sbin/policy-rc.d
+# The container has the rights of a real computer, and this would clear Docker's own setting for programs made for other processors.
+RUN systemctl mask systemd-binfmt.service proc-sys-fs-binfmt_misc.automount
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
