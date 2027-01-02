@@ -59,6 +59,9 @@ jobs:
           image/build "${GITHUB_REF_NAME#v}" dist/packages dist/image "$ADDRESS"
       - name: Look into it, and start it
         run: PIJURO_TEST_ADDRESS=$ADDRESS bin/dev test-image dist/image -rs
+      # Licences such as the GPL ask for it. Beside the image, as Debian doesn't keep older versions where the newest are.
+      - name: Get the source code of what's on it
+        run: image/sources dist/image/pijuro.sources dist/image
       - uses: actions/upload-artifact@v7
         with:
           name: image
@@ -118,18 +121,24 @@ jobs:
         with:
           name: image
           path: image
-      # A pre-release until the image has been rehearsed (the plan's step 8).
       - name: Publish the image
         run: >-
-          gh release create "$GITHUB_REF_NAME" image/* --verify-tag --prerelease --title "Pijuro ${GITHUB_REF_NAME#v}" --notes "$NOTES"
+          gh release create "$GITHUB_REF_NAME" image/* --verify-tag --latest --title "Pijuro ${GITHUB_REF_NAME#v}" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NOTES: |
-            An early image, to try. It hasn't been tested enough to rely on.
+            Sanjuro, a self-hosted video library, for the Raspberry Pi 4 and 5.
 
-            Download the file that ends in `.rpi-imager-manifest` and open it with Raspberry Pi Imager, which then downloads the image and writes it to a card. Check the name that Imager gives the Pi: it fills in the last one it was given. With the name `pijuro`, Sanjuro opens at `http://pijuro.local`.
+            Two ways to write the card, with steps for both in the README:
+
+            - **With Raspberry Pi Imager:** download `pijuro.rpi-imager-manifest` and double-click to open. Set the hostname to `pijuro`.
+            - **With `dd`:** download `pijuro.img.xz`. Unless connected via Ethernet, Wi-Fi needs a separate configuration.
+
+            Then open `http://pijuro.local`.
 
             A Pi that runs Pijuro already needs no new image. It gets this version with `sudo apt update` and `sudo apt full-upgrade`.
+
+            The source code of the software on the image is in the files that end in `.tar`. You don't need them to use it.
 
             Raspberry Pi is a trademark of Raspberry Pi Ltd. This project isn't made or endorsed by them.

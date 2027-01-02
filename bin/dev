@@ -108,7 +108,7 @@ case $command in
   lint)
     setup
     "$VENV/bin/shellcheck" bin/dev bin/start-sanjuro packaging/build packaging/repository packaging/pijuro/{sanjuro,postinst,prerm,postrm} image/build tests/image/unpack image/export/*.sh image/stage-pijuro/prerun.sh image/stage-pijuro/00-packages/00-run.sh
-    exec "$VENV/bin/ruff" check . bin/pijuro-helper image/manifest "$@"
+    exec "$VENV/bin/ruff" check . bin/pijuro-helper image/manifest image/sources "$@"
     ;;
   help | -h | --help)
     usage

@@ -5,7 +5,7 @@
 #
 # VERSION is like 1.0, and PACKAGES has the two .deb files. ADDRESS is where the image will be published. Without one, Imager takes it from FOLDER.
 #
-# It writes `pijuro-VERSION.img.xz`, its SHA-256, the list of what's on it, and `pijuro-VERSION.rpi-imager-manifest`, which Raspberry Pi Imager
+# It writes `pijuro.img.xz`, the SHA-256 of what's in it, the list of what's on it, the list of its source packages (for `image/sources`), and `pijuro.rpi-imager-manifest`, which Raspberry Pi Imager
 # opens with a double-click: Imager offers its settings, such as the Wi-Fi, only for images it's told about.
 set -euo pipefail
 
@@ -14,7 +14,8 @@ packages=$(cd "${2:?Which folder has the packages?}" && pwd -P)
 out=$(cd "${3:?Into which folder?}" && pwd -P)
 [[ $version =~ ^[0-9]+\.[0-9]+$ ]] || { echo "The version is $version: it has to be like 1.0" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd -P)
-name=pijuro-$version
+# The same for each version, so that `releases/latest/download/` on GitHub always has the newest.
+name=pijuro
 
 # Exactly the builder that image/pi-gen names, so that a change to it is a change here.
 work=$(mktemp -d "$out/.build.XXXXXX")
@@ -35,4 +36,5 @@ rm "$work/stage2/EXPORT_IMAGE"
 (cd "$work" && CONTAINER_NAME="pijuro-image-$$" ./build-docker.sh)
 mv "$work/deploy/$name.img.xz" "$out/"
 mv "$work/deploy/$name.info" "$out/$name.txt"
+mv "$work/deploy/$name.sources" "$out/"
 python3 "$here/manifest" "$version" "$work/deploy/$name.os.json" "$out" ${4:+"$4"}

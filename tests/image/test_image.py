@@ -2,6 +2,7 @@
 release. What only a Raspberry Pi has isn't tried here: its start, its Wi-Fi and Imager's settings."""
 import hashlib
 import json
+import lzma
 import os
 import subprocess
 import time
@@ -25,8 +26,7 @@ def docker(*args, check=True, timeout=600):
 
 @pytest.fixture(scope="module")
 def image():
-    [image] = Path(FOLDER).glob("pijuro-*.img.xz")
-    return image
+    return Path(FOLDER, "pijuro.img.xz")
 
 
 @pytest.fixture(scope="module")
@@ -64,7 +64,7 @@ def test_nothing_on_it_is_from_where_it_was_made(look):
 
 
 def test_what_we_add(look, image):
-    version = image.name.removeprefix("pijuro-").removesuffix(".img.xz")
+    version = json.loads((image.parent / "pijuro.rpi-imager-manifest").read_text())["os_list"][0]["name"].removeprefix("Pijuro ")
     assert look("cat /hostname-on-the-image") == "pijuro"
     assert look("readlink -f /etc/localtime").endswith("UTC")
     assert look("systemctl is-enabled sanjuro pijuro-helper avahi-daemon").split() == ["enabled"] * 3
@@ -73,6 +73,13 @@ def test_what_we_add(look, image):
     assert look("dpkg --audit; dpkg --verify pijuro sanjuro-launcher") == ""
     assert "sanjurotv.github.io/Pijuro" in look("cat /etc/apt/sources.list.d/pijuro.sources")
     assert look("head -1 /etc/rpi-issue").startswith(f"Pijuro {version}")
+
+
+def test_its_source_packages_are_listed(look, image):
+    """What `image/sources` gets, and is published beside the image."""
+    listed = set((image.parent / image.name.replace(".img.xz", ".sources")).read_text().splitlines())
+    assert set(look("dpkg-query -W -f '${source:Package} ${source:Version}\\n'").splitlines()) <= listed
+    assert all(len(line.split()) == 2 for line in listed)
 
 
 def test_imagers_file(image):
@@ -87,6 +94,14 @@ def test_imagers_file(image):
     assert details["init_format"] == "cloudinit-rpi" and details["image_download_size"] == image.stat().st_size
     with image.open("rb") as file:
         assert hashlib.file_digest(file, "sha256").hexdigest() == details["image_download_sha256"]
+
+
+def test_its_hash_is_of_what_dd_writes(image):
+    """The README unpacks the download straight into `pijuro.img`, which the published hash names."""
+    with lzma.open(image) as file:
+        unpacked = hashlib.file_digest(file, "sha256").hexdigest()
+    assert (image.parent / image.name.replace(".img.xz", ".sha256")).read_text() == f"{unpacked}  pijuro.img\n"
+    assert json.loads(next(Path(FOLDER).glob("*.rpi-imager-manifest")).read_text())["os_list"][0]["extract_sha256"] == unpacked
 
 
 def test_it_starts_and_sanjuro_installs_itself(system):

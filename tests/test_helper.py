@@ -1,4 +1,5 @@
 """What needs no drives. What's mounted, and what lsblk and the other programs say, is made up."""
+import contextlib
 import json
 import os
 import signal
@@ -338,9 +339,11 @@ def test_the_socket(keeper):
             with socket.socket(socket.AF_UNIX) as client:
                 client.settimeout(5)
                 client.connect(str(path))
-                try:
+                # It may have answered and hung up before everything was sent. The answer is there all the same.
+                with contextlib.suppress(OSError):
                     client.sendall(data)
                     client.shutdown(socket.SHUT_WR)
+                try:
                     return json.loads(client.makefile().readline() or "null")
                 except OSError:
                     return None

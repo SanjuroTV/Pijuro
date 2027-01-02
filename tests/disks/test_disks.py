@@ -23,13 +23,17 @@ FSTAB = "# Someone's own lines\nproc /proc proc defaults 0 0\n"
 
 
 class Disks(System):
-    """lsblk asks udev what's on a drive, and a container has none. So this looks at the drive itself."""
+    """lsblk asks udev what's on a drive, and a container has none. So this looks at the drive itself.
+    It leaves out the virtual disks that were there before the test: a container sees the whole computer's."""
+
+    others = frozenset()
 
     def run(self, *args, **options):
         done, out, errors = super().run(*args, **options)
         if args[0] != "lsblk":
             return done, out, errors
         said = json.loads(out)
+        said["blockdevices"] = [node for node in said["blockdevices"] if node["path"] not in self.others]
         for node in said["blockdevices"]:
             if node["type"] == "loop" and node["size"]:
                 found = subprocess.run(["blkid", "-p", "-o", "export", node["path"]], capture_output=True, text=True).stdout
@@ -47,6 +51,7 @@ def sh(*args):
 @pytest.fixture(autouse=True)
 def system():
     system = Disks(kinds=("loop",))
+    system.others = frozenset(sh("losetup", "--noheadings", "--output", "NAME").split())
     system.fstab.write_text(FSTAB)
     system.view.mkdir(parents=True, exist_ok=True)
     system.remembered.unlink(missing_ok=True)
