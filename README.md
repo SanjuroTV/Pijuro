@@ -48,12 +48,14 @@ Linux or Mac. Unless connected via Ethernet, will need a separate Wi-Fi configur
    sudo dd if=pijuro.img of=/dev/YOUR_CARD bs=4M conv=fsync status=progress
    ```
 
-To verify the image, download the hash and check `pijuro.img`:
+To verify the image before flashing:
 
 ```sh
-curl -fLO https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.sha256
-sha256sum -c pijuro.sha256       # Linux
-shasum -a 256 -c pijuro.sha256   # Mac
+# Linux
+curl -fsSL https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.sha256 | sha256sum -c
+
+# Mac
+curl -fsSL https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.sha256 | shasum -a 256 -c
 ```
 
 ## Start
