@@ -42,7 +42,8 @@ Linux or Mac. Unless connected via Ethernet, will need a separate Wi-Fi configur
    curl -fL https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.img.xz | gunzip > pijuro.img
    ```
 
-2. **Unmount the card, then flash.** Double-check the device name: everything on it will be erased.
+2. **Unmount the card, then flash.** Double-check the device name: everything on it will be erased. Use the whole card, like `/dev/disk4` or `/dev/sdb`,
+   not a partition, like `/dev/disk4s1` or `/dev/sdb1`.
 
    ```sh
    sudo dd if=pijuro.img of=/dev/YOUR_CARD bs=4M conv=fsync status=progress
