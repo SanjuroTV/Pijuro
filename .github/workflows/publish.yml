@@ -59,6 +59,9 @@ jobs:
           image/build "${GITHUB_REF_NAME#v}" dist/packages dist/image "$ADDRESS"
       - name: Look into it, and start it
         run: PIJURO_TEST_ADDRESS=$ADDRESS bin/dev test-image dist/image -rs
+      # Licences such as the GPL ask for it. Beside the image, as Debian doesn't keep older versions where the newest are.
+      - name: Get the source code of what's on it
+        run: image/sources "dist/image/pijuro-${GITHUB_REF_NAME#v}.sources" dist/image
       - uses: actions/upload-artifact@v7
         with:
           name: image
@@ -131,5 +134,7 @@ jobs:
             Download the file that ends in `.rpi-imager-manifest` and open it with Raspberry Pi Imager, which then downloads the image and writes it to a card. Check the name that Imager gives the Pi: it fills in the last one it was given. With the name `pijuro`, Sanjuro opens at `http://pijuro.local`.
 
             A Pi that runs Pijuro already needs no new image. It gets this version with `sudo apt update` and `sudo apt full-upgrade`.
+
+            The source code of the software on the image is in the files that end in `.tar`. You don't need them to use it.
 
             Raspberry Pi is a trademark of Raspberry Pi Ltd. This project isn't made or endorsed by them.

@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Collects the source code of the software on an image, to publish beside it, as licences such as the GPL ask for.
+
+    image/sources LIST FOLDER
+
+LIST is the `pijuro-VERSION.sources` that `image/build` writes: a source package and its version on each line. It writes
+`pijuro-VERSION-sources-1.tar` and so on, each small enough for a release on GitHub. It fails when something can't be found.
+"""
+import gzip
+import hashlib
+import json
+import lzma
+import re
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+DEBIAN, SECURITY, PI = "https://deb.debian.org/debian", "https://deb.debian.org/debian-security", "https://archive.raspberrypi.com/debian"
+PARTS = ("main", "contrib", "non-free", "non-free-firmware")
+LISTS = [(DEBIAN, f"{suite}/{part}/source/Sources.xz") for suite in ("trixie", "trixie-updates") for part in PARTS] + [
+    (SECURITY, f"trixie-security/{part}/source/Sources.xz") for part in PARTS] + [(PI, "trixie/main/source/Sources.gz")]
+# Debian's own history, with what its lists don't name any more.
+HISTORY = "https://snapshot.debian.org"
+NOT_HERE = {
+    "pijuro": "Its source is this repository, and it's installed as source",
+    "sanjuro-launcher": "Its source is https://github.com/SanjuroTV/launcher, and it's installed as source",
+    "rpi-connect-lite": "Raspberry Pi publishes no source package. Its licences (BSD, MIT, Apache) don't ask for one",
+}
+# A file in a release can have 2 GiB.
+LARGEST = 1_900_000_000
+
+
+def get(address, to=None, tries=5):
+    for left in reversed(range(tries)):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": "image-sources"}), timeout=60) as answer:
+                if to is None:
+                    return answer.read()
+                with open(to, "wb") as file:
+                    while piece := answer.read(1 << 20):
+                        file.write(piece)
+                return None
+        except OSError as error:
+            if not left or isinstance(error, urllib.error.HTTPError) and error.code == 404:
+                raise
+            time.sleep(2 ** (tries - left))
+
+
+def listed(at):
+    """{(package, version): [(address, checksum's kind, checksum)]} of one of the lists."""
+    base, path = at
+    text = (gzip if path.endswith(".gz") else lzma).decompress(get(f"{base}/dists/{path}")).decode()
+    found = {}
+    for entry in text.split("\n\n"):
+        fields = dict(re.findall(r"^([A-Za-z0-9-]+):[ \t]*(.*(?:\n[ \t].*)*)", entry, re.M))
+        if "Package" in fields:
+            files = [line.split() for line in fields["Checksums-Sha256"].strip().splitlines()]
+            found[fields["Package"], fields["Version"]] = [(f"{base}/{fields['Directory']}/{name}", "sha256", sum_) for sum_, _size, name in files]
+    return found
+
+
+def from_history(package, version):
+    try:
+        said = json.loads(get(f"{HISTORY}/mr/package/{package}/{urllib.parse.quote(version)}/srcfiles?fileinfo=1"))
+    except urllib.error.HTTPError:
+        return None
+    return [(f"{HISTORY}/file/{sum_}", "sha1", sum_, about[0]["name"]) for sum_, about in said["fileinfo"].items()]
+
+
+def main():
+    wanted_list, out = Path(sys.argv[1]), Path(sys.argv[2])
+    wanted = sorted({tuple(line.split()) for line in wanted_list.read_text().splitlines() if line.strip()})
+    wanted = [w for w in wanted if w[0] not in NOT_HERE]
+    with ThreadPoolExecutor(8) as pool, tempfile.TemporaryDirectory(dir=out) as work:
+        known = {}
+        for found in pool.map(listed, LISTS):
+            known = {**found, **known}
+        files = dict(zip(wanted, pool.map(lambda w: known.get(w) or from_history(*w), wanted)))
+        if missing := [" ".join(w) for w, found in files.items() if not found]:
+            sys.exit("No source was found for:\n" + "\n".join(missing))
+
+        def fetch(job):
+            (package, version), (address, kind, sum_, *name) = job
+            # A version can have a colon, which some systems don't allow in a file's name.
+            to = Path(work) / f"{package}_{version.replace(':', '%3a')}" / (name[0] if name else address.rsplit("/", 1)[1])
+            to.parent.mkdir(exist_ok=True)
+            get(address, to)
+            with to.open("rb") as file:
+                if hashlib.file_digest(file, kind).hexdigest() != sum_:
+                    sys.exit(f"{address} isn't what the list says")
+            return to
+
+        got = sorted(pool.map(fetch, [(w, file) for w, found in files.items() for file in found]))
+        name, part, size, tar = wanted_list.name.removesuffix(".sources"), 0, LARGEST, None
+        for file in got:
+            if size + file.stat().st_size + 2048 > LARGEST:
+                if tar:
+                    tar.close()
+                part, size = part + 1, 0
+                tar = tarfile.open(out / f"{name}-sources-{part}.tar", "w", format=tarfile.GNU_FORMAT)
+            tar.add(file, arcname=f"{name}-sources/{file.relative_to(work)}")
+            size += file.stat().st_size + 2048
+        tar.close()
+    print(f"{len(wanted)} packages, {len(got)} files, in {part} parts")
+
+
+if __name__ == "__main__":
+    main()

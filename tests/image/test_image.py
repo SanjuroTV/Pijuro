@@ -75,6 +75,13 @@ def test_what_we_add(look, image):
     assert look("head -1 /etc/rpi-issue").startswith(f"Pijuro {version}")
 
 
+def test_its_source_packages_are_listed(look, image):
+    """What `image/sources` gets, and is published beside the image."""
+    listed = set((image.parent / image.name.replace(".img.xz", ".sources")).read_text().splitlines())
+    assert set(look("dpkg-query -W -f '${source:Package} ${source:Version}\\n'").splitlines()) <= listed
+    assert all(len(line.split()) == 2 for line in listed)
+
+
 def test_imagers_file(image):
     said = json.loads(next(Path(FOLDER).glob("*.rpi-imager-manifest")).read_text())
     details = said["os_list"][0]

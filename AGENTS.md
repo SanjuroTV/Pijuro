@@ -18,7 +18,7 @@ network (`pijuro.local`) are called Pijuro: the app on it is Sanjuro, with its o
   message. Its public part is `packaging/pijuro/pijuro.pgp`.
 - A tag such as `v0.1`, of a commit on `master`, publishes that repository and an image with the same packages (the **Publish** workflow).
 - `image/` makes the image, with Raspberry Pi's own builder at the commit that `image/pi-gen` names. `bin/dev image` and `bin/dev test-image` need
-  Docker on an ARM processor. Run both when something in `image/` changes. The **Image** workflow does too.
+  Docker on an ARM processor. `image/sources` gets the source code of everything on it, which is published beside it. Run both when something in `image/` changes. The **Image** workflow does too.
   Never run `test-image` and `test-disks` at the same time: each sees the other's disks.
 
 Every change goes through a pull request.
