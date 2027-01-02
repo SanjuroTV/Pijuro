@@ -5,7 +5,7 @@
 #
 # VERSION is like 1.0, and PACKAGES has the two .deb files. ADDRESS is where the image will be published. Without one, Imager takes it from FOLDER.
 #
-# It writes `pijuro-VERSION.img.xz`, its SHA-256, the list of what's on it, the list of its source packages (for `image/sources`), and `pijuro-VERSION.rpi-imager-manifest`, which Raspberry Pi Imager
+# It writes `pijuro-VERSION.img.xz`, the SHA-256 of what's in it, the list of what's on it, the list of its source packages (for `image/sources`), and `pijuro-VERSION.rpi-imager-manifest`, which Raspberry Pi Imager
 # opens with a double-click: Imager offers its settings, such as the Wi-Fi, only for images it's told about.
 set -euo pipefail
 

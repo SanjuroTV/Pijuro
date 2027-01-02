@@ -2,6 +2,7 @@
 release. What only a Raspberry Pi has isn't tried here: its start, its Wi-Fi and Imager's settings."""
 import hashlib
 import json
+import lzma
 import os
 import subprocess
 import time
@@ -94,6 +95,14 @@ def test_imagers_file(image):
     assert details["init_format"] == "cloudinit-rpi" and details["image_download_size"] == image.stat().st_size
     with image.open("rb") as file:
         assert hashlib.file_digest(file, "sha256").hexdigest() == details["image_download_sha256"]
+
+
+def test_its_hash_is_of_what_dd_writes(image):
+    """The README unpacks the download straight into `pijuro.img`, which the published hash names."""
+    with lzma.open(image) as file:
+        unpacked = hashlib.file_digest(file, "sha256").hexdigest()
+    assert (image.parent / image.name.replace(".img.xz", ".sha256")).read_text() == f"{unpacked}  pijuro.img\n"
+    assert json.loads(next(Path(FOLDER).glob("*.rpi-imager-manifest")).read_text())["os_list"][0]["extract_sha256"] == unpacked
 
 
 def test_it_starts_and_sanjuro_installs_itself(system):

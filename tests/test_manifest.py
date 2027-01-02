@@ -32,6 +32,6 @@ def test_an_image_made_here_comes_from_its_folder(describe, tmp_path):
     assert said["url"] == (tmp_path / "pijuro-1.0.img.xz").as_uri() and said["icon"].startswith("file:")
 
 
-def test_the_checksum_is_one_that_sha256sum_reads(describe, tmp_path):
+def test_the_checksum_is_of_the_unpacked_image(describe, tmp_path):
     describe()
-    assert (tmp_path / "pijuro-1.0.sha256").read_text() == f"{DETAILS['image_download_sha256']}  pijuro-1.0.img.xz\n"
+    assert (tmp_path / "pijuro-1.0.sha256").read_text() == f"{DETAILS['extract_sha256']}  pijuro.img\n"

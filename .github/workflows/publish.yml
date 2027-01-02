@@ -131,10 +131,12 @@ jobs:
           NOTES: |
             An early image, to try. It hasn't been tested enough to rely on.
 
-            There are two ways to write it to a card. The README has the steps for both.
+            Two ways to write the card, with steps for both in the README:
 
-            - **With Raspberry Pi Imager:** download the file that ends in `.rpi-imager-manifest` and open it. Imager then downloads the image itself. Check the name that it gives the Pi: it fills in the last one it was given. With the name `pijuro`, Sanjuro opens at `http://pijuro.local`.
-            - **With `dd`:** download the file that ends in `.img.xz`. The Pi then needs a network cable, as nothing asks for your Wi-Fi.
+            - **With `dd`:** download the `.img.xz` file. Ready to go over a network cable. Wi-Fi needs separate setup.
+            - **With Raspberry Pi Imager:** download the `.rpi-imager-manifest` file and double-click to open. Set the hostname to `pijuro`.
+
+            Then open `http://pijuro.local`.
 
             A Pi that runs Pijuro already needs no new image. It gets this version with `sudo apt update` and `sudo apt full-upgrade`.
 
