@@ -3,8 +3,8 @@
 
     image/sources LIST FOLDER
 
-LIST is the `pijuro-VERSION.sources` that `image/build` writes: a source package and its version on each line. It writes
-`pijuro-VERSION-sources-1.tar` and so on, each small enough for a release on GitHub. It fails when something can't be found.
+LIST is the `pijuro.sources` that `image/build` writes: a source package and its version on each line. It writes
+`pijuro-sources-1.tar` and so on, each small enough for a release on GitHub. It fails when something can't be found.
 """
 import gzip
 import hashlib

@@ -26,8 +26,7 @@ def docker(*args, check=True, timeout=600):
 
 @pytest.fixture(scope="module")
 def image():
-    [image] = Path(FOLDER).glob("pijuro-*.img.xz")
-    return image
+    return Path(FOLDER, "pijuro.img.xz")
 
 
 @pytest.fixture(scope="module")
@@ -65,7 +64,7 @@ def test_nothing_on_it_is_from_where_it_was_made(look):
 
 
 def test_what_we_add(look, image):
-    version = image.name.removeprefix("pijuro-").removesuffix(".img.xz")
+    version = json.loads((image.parent / "pijuro.rpi-imager-manifest").read_text())["os_list"][0]["name"].removeprefix("Pijuro ")
     assert look("cat /hostname-on-the-image") == "pijuro"
     assert look("readlink -f /etc/localtime").endswith("UTC")
     assert look("systemctl is-enabled sanjuro pijuro-helper avahi-daemon").split() == ["enabled"] * 3

@@ -52,6 +52,5 @@ def manifest(version, details, folder, address=None):
 if __name__ == "__main__":
     version, details, folder, *address = sys.argv[1:]
     details = json.loads(Path(details).read_text())
-    name = f"pijuro-{version}"
-    Path(folder, f"{name}.rpi-imager-manifest").write_text(json.dumps(manifest(version, details, folder, *address), indent=2) + "\n")
-    Path(folder, f"{name}.sha256").write_text(f"{details['extract_sha256']}  pijuro.img\n")
+    Path(folder, "pijuro.rpi-imager-manifest").write_text(json.dumps(manifest(version, details, folder, *address), indent=2) + "\n")
+    Path(folder, "pijuro.sha256").write_text(f"{details['extract_sha256']}  pijuro.img\n")

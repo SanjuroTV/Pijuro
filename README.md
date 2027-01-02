@@ -15,45 +15,10 @@ to a card, connect a drive with your videos, and set it up in a browser.
 
 Directions below apply to the [latest version](https://github.com/SanjuroTV/Pijuro/releases/latest) - use either one.
 
-### With `dd`
-
-Linux or Mac. Ready to go over a network cable. Wi-Fi and SSH need separate setup, which Raspberry Pi Imager does for you.
-
-1. **Download and unpack,** with the version's number for `X.Y`:
-
-   ```sh
-   # Linux
-   curl -fL https://github.com/SanjuroTV/Pijuro/releases/download/vX.Y/pijuro-X.Y.img.xz | unxz > pijuro.img
-
-   # Mac
-   curl -fL https://github.com/SanjuroTV/Pijuro/releases/download/vX.Y/pijuro-X.Y.img.xz | gunzip > pijuro.img
-   ```
-
-2. **Find the card:** `lsblk` on Linux, `diskutil list` on a Mac. Check the size. **`dd` erases the wrong disk just as happily.**
-3. **Flash:**
-
-   ```sh
-   # Linux
-   sudo umount /dev/sdX*
-   sudo dd if=pijuro.img of=/dev/sdX bs=4M conv=fsync status=progress
-
-   # Mac
-   diskutil unmountDisk /dev/diskN
-   sudo dd if=pijuro.img of=/dev/rdiskN bs=4m
-   diskutil eject /dev/diskN
-   ```
-
-To verify the image, download `pijuro-X.Y.sha256` to the same folder and check the hash:
-
-```sh
-sha256sum -c pijuro-X.Y.sha256       # Linux
-shasum -a 256 -c pijuro-X.Y.sha256   # Mac
-```
-
 ### With Raspberry Pi Imager
 
 1. **Install** [Raspberry Pi Imager](https://www.raspberrypi.com/software/).
-2. **Download** `pijuro-X.Y.rpi-imager-manifest` and double-click to open. Imager downloads the image.
+2. **Download** [`pijuro.rpi-imager-manifest`](https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.rpi-imager-manifest) and double-click to open. Imager downloads the image.
 3. **Choose** your Raspberry Pi, Pijuro and the card.
 4. **Fill in the settings:**
    - **Hostname:** the default is `pijuro`.
@@ -61,6 +26,34 @@ shasum -a 256 -c pijuro-X.Y.sha256   # Mac
    - **User name and password,** for SSH.
    - **Wi-Fi,** unless you use a network cable.
 5. **Write the card.**
+
+### With `dd`
+
+Linux or Mac. Unless connected via Ethernet, will need a separate Wi-Fi configuration.
+
+1. **Download and unpack:**
+
+   ```sh
+   # Linux
+   curl -fL https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.img.xz | unxz > pijuro.img
+
+   # Mac
+   curl -fL https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.img.xz | gunzip > pijuro.img
+   ```
+
+2. **Unmount the card, then flash.** Double-check the device name: everything on it will be erased.
+
+   ```sh
+   sudo dd if=pijuro.img of=/dev/YOUR_CARD bs=4M conv=fsync status=progress
+   ```
+
+To verify the image, download the hash and check `pijuro.img`:
+
+```sh
+curl -fLO https://github.com/SanjuroTV/Pijuro/releases/latest/download/pijuro.sha256
+sha256sum -c pijuro.sha256       # Linux
+shasum -a 256 -c pijuro.sha256   # Mac
+```
 
 ## Start
 

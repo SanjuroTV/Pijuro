@@ -39,9 +39,9 @@ def collect(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "HISTORY", "https://history.example")
 
     def collect(text, largest=10 ** 6):
-        (tmp_path / "pijuro-1.0.sources").write_text(text)
+        (tmp_path / "pijuro.sources").write_text(text)
         monkeypatch.setattr(sources, "LARGEST", largest)
-        monkeypatch.setattr("sys.argv", ["sources", str(tmp_path / "pijuro-1.0.sources"), str(tmp_path)])
+        monkeypatch.setattr("sys.argv", ["sources", str(tmp_path / "pijuro.sources"), str(tmp_path)])
         sources.main()
         return {path.name: tarfile.open(path).getnames() for path in sorted(tmp_path.glob("*.tar"))}
 
@@ -51,7 +51,7 @@ def collect(tmp_path, monkeypatch):
 
 def test_it_gets_the_exact_versions(collect):
     said = collect("film 1:2.0-1\nfilm 1.0-1\npijuro 1.0\n")
-    assert said == {"pijuro-1.0-sources-1.tar": ["pijuro-1.0-sources/film_1%3a2.0-1/film_2.0.tar.xz", "pijuro-1.0-sources/film_1.0-1/film_1.0.tar.xz"]}
+    assert said == {"pijuro-sources-1.tar": ["pijuro-sources/film_1%3a2.0-1/film_2.0.tar.xz", "pijuro-sources/film_1.0-1/film_1.0.tar.xz"]}
 
 
 def test_it_makes_parts_that_fit_a_release(collect):

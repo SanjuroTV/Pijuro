@@ -61,7 +61,7 @@ jobs:
         run: PIJURO_TEST_ADDRESS=$ADDRESS bin/dev test-image dist/image -rs
       # Licences such as the GPL ask for it. Beside the image, as Debian doesn't keep older versions where the newest are.
       - name: Get the source code of what's on it
-        run: image/sources "dist/image/pijuro-${GITHUB_REF_NAME#v}.sources" dist/image
+        run: image/sources dist/image/pijuro.sources dist/image
       - uses: actions/upload-artifact@v7
         with:
           name: image
@@ -133,8 +133,8 @@ jobs:
 
             Two ways to write the card, with steps for both in the README:
 
-            - **With `dd`:** download the `.img.xz` file. Ready to go over a network cable. Wi-Fi needs separate setup.
-            - **With Raspberry Pi Imager:** download the `.rpi-imager-manifest` file and double-click to open. Set the hostname to `pijuro`.
+            - **With Raspberry Pi Imager:** download `pijuro.rpi-imager-manifest` and double-click to open. Set the hostname to `pijuro`.
+            - **With `dd`:** download `pijuro.img.xz`. Unless connected via Ethernet, Wi-Fi needs a separate configuration.
 
             Then open `http://pijuro.local`.
 
